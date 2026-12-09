@@ -3,8 +3,22 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --zawira-canvas: #f7f5f0;
+    --zawira-sidebar: #efece6;
+    --zawira-card: #ffffff;
+    --zawira-border: #e7e5df;
+    --zawira-ink: #18181b;
+    --zawira-muted: #64615b;
+    --zawira-emerald: #0f5132;
+    --zawira-amber: #b45309;
+    --zawira-crimson: #be123c;
+  }
+
   html {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: #f7f5f0;
+    color: #18181b;
     scroll-behavior: smooth;
   }
 
@@ -14,16 +28,28 @@
   }
 
   ::-webkit-scrollbar-track {
-    background: #020617;
+    background: #f7f5f0;
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #1e293b;
+    background: #d6d2c9;
     border-radius: 9999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: #334155;
+    background: #bdb7ab;
+  }
+}
+
+@layer components {
+  .zawira-card {
+    @apply bg-white border border-[#E7E5DF] rounded-2xl shadow-[0_1px_3px_rgba(24,24,27,0.04)];
+  }
+  .zawira-btn-primary {
+    @apply bg-[#18181B] hover:bg-[#27272A] text-white font-semibold rounded-xl transition-colors disabled:opacity-45;
+  }
+  .zawira-btn-secondary {
+    @apply bg-white hover:bg-[#F7F5F0] text-[#18181B] border border-[#E5E1D8] font-medium rounded-xl transition-colors disabled:opacity-45;
   }
 }
 

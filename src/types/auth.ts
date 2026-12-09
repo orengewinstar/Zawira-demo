@@ -1,0 +1,185 @@
+export type SupportedBusinessCountry = 'Kenya' | 'UAE' | 'China' | 'Uganda';
+
+export type PartnerTrustBank =
+  | 'NCBA Bank Kenya'
+  | 'Equity Bank Kenya'
+  | 'Family Bank Kenya'
+  | 'KCB Bank Kenya'
+  | 'Stanbic Bank Kenya'
+  | 'Emirates NBD'
+  | 'Bank of China HK';
+
+export type WalletFundingRail = 'RTGS_PESALINK' | 'MPESA_DARAJA';
+
+export type BusinessCorridorRole = 'IMPORTER' | 'PARTNER' | 'SUPPLIER';
+
+export interface BusinessAccount {
+  id: string;
+  zawiraId: string;
+  handle: string;
+  legalName: string;
+  country: SupportedBusinessCountry;
+  countryCode: 'KE' | 'AE' | 'CN' | 'UG';
+  registrationNumber: string;
+  taxId: string;
+  email: string;
+  /** Client-side demo password only (not a production secret or private key). */
+  password: string;
+  contactName: string;
+  viban: string;
+  bankName: PartnerTrustBank;
+  kybTier: 1 | 2 | 3;
+  walletBalanceUsd: number;
+  uboConfirmed: boolean;
+  passkeyBound: boolean;
+  corridorRole: BusinessCorridorRole;
+  createdAt: string;
+}
+
+export interface RegisterBusinessInput {
+  legalName: string;
+  country: SupportedBusinessCountry;
+  registrationNumber: string;
+  taxId: string;
+  uboConfirmed: boolean;
+  email: string;
+  password: string;
+  passkeyBound: boolean;
+  contactName?: string;
+}
+
+export interface WalletTopUpRecord {
+  id: string;
+  businessId: string;
+  zawiraId: string;
+  amountUsd: number;
+  amountKes: number;
+  bankName: PartnerTrustBank;
+  rail: WalletFundingRail;
+  vibanReference: string;
+  trmRiskScore: number;
+  txHash: string | null;
+  executionMode: 'ONCHAIN' | 'SIMULATED';
+  status: 'CREDITED' | 'BLOCKED_TRM';
+  note: string;
+  createdAt: string;
+}
+
+export interface AdminAccountConfig {
+  email: string;
+  /** Client-side demo admin login credential only. */
+  password: string;
+  displayName: string;
+  title: string;
+}
+
+export type AuthSession =
+  | {
+      kind: 'ADMIN';
+      email: string;
+      displayName: string;
+      title: string;
+      signedInAt: string;
+    }
+  | {
+      kind: 'BUSINESS';
+      businessId: string;
+      email: string;
+      displayName: string;
+      signedInAt: string;
+    }
+  | null;
+
+export interface AuthActionResult {
+  ok: boolean;
+  error?: string;
+  redirectTo?: string;
+  businessId?: string;
+}
+
+export const ADMIN_ACCOUNT: AdminAccountConfig = {
+  email: 'orengewinstar254@gmail.com',
+  password: 'Nairobi,2050',
+  displayName: 'Winstar O.',
+  title: 'Zawira Founder & Compliance Arbitrator (Key 3)',
+};
+
+export const COUNTRY_PROVISIONING_META: Record<
+  SupportedBusinessCountry,
+  {
+    code: 'KE' | 'AE' | 'CN' | 'UG';
+    defaultBank: PartnerTrustBank;
+    vibanPrefix: string;
+  }
+> = {
+  Kenya: { code: 'KE', defaultBank: 'NCBA Bank Kenya', vibanPrefix: '0100' },
+  UAE: { code: 'AE', defaultBank: 'Emirates NBD', vibanPrefix: 'AE44' },
+  China: { code: 'CN', defaultBank: 'Bank of China HK', vibanPrefix: 'CN88' },
+  Uganda: { code: 'UG', defaultBank: 'Stanbic Bank Kenya', vibanPrefix: 'UG22' },
+};
+
+export const SEED_BUSINESS_ACCOUNTS: BusinessAccount[] = [
+  {
+    id: 'biz-savannah',
+    zawiraId: 'ZWR-KE-884120',
+    handle: '@savannahhardware',
+    legalName: 'Savannah Hardware & Solar Distributors Ltd',
+    country: 'Kenya',
+    countryCode: 'KE',
+    registrationNumber: 'PVT-KE-2019-884120',
+    taxId: 'P051884120K',
+    email: 'cfo@savannahhardware.co.ke',
+    password: 'Demo@2026',
+    contactName: 'Grace Mwangi (CFO)',
+    viban: '0100-ZWR-884120',
+    bankName: 'NCBA Bank Kenya',
+    kybTier: 2,
+    walletBalanceUsd: 125000,
+    uboConfirmed: true,
+    passkeyBound: true,
+    corridorRole: 'IMPORTER',
+    createdAt: '2026-09-14T08:00:00.000Z',
+  },
+  {
+    id: 'biz-alfuttaim',
+    zawiraId: 'ZWR-AE-309184',
+    handle: '@alfuttaim',
+    legalName: 'Al-Futtaim Industrial Trading LLC',
+    country: 'UAE',
+    countryCode: 'AE',
+    registrationNumber: 'DED-AE-309184',
+    taxId: 'TRN-100309184000003',
+    email: 'treasury@alfuttaim-ind.ae',
+    password: 'Demo@2026',
+    contactName: 'Tariq Al-Mansoor (Treasury)',
+    viban: 'AE44-ZWR-309184',
+    bankName: 'Emirates NBD',
+    kybTier: 3,
+    walletBalanceUsd: 40000,
+    uboConfirmed: true,
+    passkeyBound: true,
+    corridorRole: 'PARTNER',
+    createdAt: '2026-09-20T09:30:00.000Z',
+  },
+  {
+    id: 'biz-sunpeak',
+    zawiraId: 'ZWR-CN-441092',
+    handle: '@sunpeak',
+    legalName: 'Shenzhen SunPeak Power Technology Co., Ltd',
+    country: 'China',
+    countryCode: 'CN',
+    registrationNumber: '91440300MA5D441092',
+    taxId: 'CN-440300441092',
+    email: 'finance@sunpeakpower.cn',
+    password: 'Demo@2026',
+    contactName: 'Lin Wei (Export Finance)',
+    viban: 'CN88-ZWR-441092',
+    bankName: 'Bank of China HK',
+    kybTier: 2,
+    walletBalanceUsd: 15000,
+    uboConfirmed: true,
+    passkeyBound: true,
+    corridorRole: 'SUPPLIER',
+    createdAt: '2026-10-02T07:15:00.000Z',
+  },
+];
