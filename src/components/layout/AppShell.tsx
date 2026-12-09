@@ -47,6 +47,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       ? businessAccounts.find((b) => b.id === authSession.businessId) ?? null
       : null;
 
+  const currentLogistics = authSession?.kind === 'LOGISTICS' ? authSession : null;
   const isAdmin = authSession?.kind === 'ADMIN';
 
   useEffect(() => {
@@ -78,20 +79,22 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     icon: React.ComponentType<{ className?: string }>;
     badge?: number;
     badgeTone?: string;
-  }[] = [
-    { to: '/app/dashboard', label: 'Command Center', icon: LayoutDashboard },
-    { to: '/app/fund-wallet', label: 'Add Funds', icon: Wallet },
-    { to: '/app/orders/new', label: 'Send / New Order', icon: PlusCircle },
-    {
-      to: '/app/approvals',
-      label: 'Maker-Checker',
-      icon: ShieldCheck,
-      badge: pendingApprovals || undefined,
-      badgeTone: 'bg-[#FEF3C7] text-[#B45309]',
-    },
-    { to: '/app/ledger', label: 'Statements & eTIMS', icon: BookOpen },
-    { to: '/consolidator', label: 'Consolidator Portal', icon: Container },
-  ];
+  }[] = currentLogistics
+    ? [{ to: '/consolidator', label: 'Consolidator Portal', icon: Container }]
+    : [
+        { to: '/app/dashboard', label: 'Command Center', icon: LayoutDashboard },
+        { to: '/app/fund-wallet', label: 'Add Funds', icon: Wallet },
+        { to: '/app/orders/new', label: 'Send / New Order', icon: PlusCircle },
+        {
+          to: '/app/approvals',
+          label: 'Maker-Checker',
+          icon: ShieldCheck,
+          badge: pendingApprovals || undefined,
+          badgeTone: 'bg-[#FEF3C7] text-[#B45309]',
+        },
+        { to: '/app/ledger', label: 'Statements & eTIMS', icon: BookOpen },
+        { to: '/consolidator', label: 'Consolidator Portal', icon: Container },
+      ];
 
   // Strict role separation: /admin link ONLY visible when authenticated as Zawira Admin
   if (isAdmin) {
@@ -106,9 +109,11 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
   const shortCompanyName = currentBusiness
     ? currentBusiness.legalName.split(' ').slice(0, 2).join(' ')
-    : isAdmin
-      ? 'Zawira Admin'
-      : 'Guest Verifier';
+    : currentLogistics
+      ? currentLogistics.displayName.split(' ').slice(0, 2).join(' ')
+      : isAdmin
+        ? 'Zawira Admin'
+        : 'Guest Verifier';
 
   const handleSignOut = () => {
     setAccountMenuOpen(false);
@@ -169,6 +174,14 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               </Link>
             );
           })}
+
+          {currentLogistics && (
+            <div className="mt-4 mx-1 rounded-xl border border-[#E5E1D8] bg-white/80 p-3 text-[11px] text-[#64615B] space-y-1">
+              <p className="font-semibold text-[#0F5132]">Tier B Logistics Gatekeeper</p>
+              <p className="font-mono text-[#18181B]">{currentLogistics.gatekeeperId}</p>
+              <p>{currentLogistics.hub}</p>
+            </div>
+          )}
         </nav>
 
         {/* Quiet Footer Utility Links + Single Understated VASP Notice */}
@@ -215,7 +228,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             </span>
           </div>
 
-          {/* Right: War Room + Add Funds + Active Company Menu */}
+          {/* Right: War Room + Add Funds + Active Account Menu */}
           <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
@@ -242,11 +255,15 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                 onClick={() => setAccountMenuOpen((v) => !v)}
                 className="inline-flex items-center gap-2 h-8 px-3 rounded-lg bg-white border border-[#E5E1D8] text-xs font-medium text-[#18181B] hover:border-[#18181B] transition-colors"
               >
-                <Building2 className="h-3.5 w-3.5 text-[#64615B]" />
+                {currentLogistics ? (
+                  <Container className="h-3.5 w-3.5 text-[#0F5132]" />
+                ) : (
+                  <Building2 className="h-3.5 w-3.5 text-[#64615B]" />
+                )}
                 <span>{shortCompanyName}</span>
-                {currentBusiness && (
+                {(currentBusiness || currentLogistics) && (
                   <span className="hidden lg:inline font-mono text-[11px] text-[#64615B]">
-                    · {currentBusiness.zawiraId}
+                    · {currentBusiness ? currentBusiness.zawiraId : currentLogistics?.gatekeeperId}
                   </span>
                 )}
                 <ChevronDown className="h-3.5 w-3.5 text-[#64615B]" />
@@ -274,7 +291,6 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                         </div>
                       </div>
 
-                      {/* Internal Corporate RBAC Toggle (Maker vs Checker) */}
                       <div className="py-2.5 border-b border-[#EFECE6]">
                         <p className="text-[10px] font-semibold uppercase tracking-wider text-[#64615B] mb-1.5">
                           Active Officer Role (RBAC)
@@ -305,13 +321,25 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                         </div>
                       </div>
                     </>
+                  ) : currentLogistics ? (
+                    <div className="pb-2.5 border-b border-[#EFECE6]">
+                      <p className="text-xs font-semibold text-[#18181B] truncate">
+                        {currentLogistics.displayName}
+                      </p>
+                      <p className="mt-0.5 font-mono text-[11px] text-[#0F5132]">
+                        {currentLogistics.gatekeeperId} · Tier B Gatekeeper
+                      </p>
+                      <p className="mt-1 text-[11px] text-[#64615B]">{currentLogistics.hub}</p>
+                    </div>
                   ) : (
                     <div className="pb-2.5 border-b border-[#EFECE6]">
                       <p className="text-xs font-semibold text-[#18181B]">
-                        {isAdmin ? authSession.displayName : 'External Logistics Session'}
+                        {isAdmin ? authSession.displayName : 'Guest Logistics Preview'}
                       </p>
                       <p className="text-[11px] text-[#64615B]">
-                        {isAdmin ? authSession.email : 'Sign in to access a corporate wallet'}
+                        {isAdmin
+                          ? authSession.email
+                          : 'Sign in to access a corporate or logistics account'}
                       </p>
                     </div>
                   )}

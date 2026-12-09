@@ -13,6 +13,12 @@ export type WalletFundingRail = 'RTGS_PESALINK' | 'MPESA_DARAJA';
 
 export type BusinessCorridorRole = 'IMPORTER' | 'PARTNER' | 'SUPPLIER';
 
+export type LogisticsHub =
+  | 'Guangzhou/Yiwu Warehouse'
+  | 'Mombasa Port / Nairobi ICD';
+
+export type LogisticsRoleKind = 'CONSOLIDATOR' | 'CLEARING_AGENT';
+
 export interface BusinessAccount {
   id: string;
   zawiraId: string;
@@ -45,6 +51,35 @@ export interface RegisterBusinessInput {
   email: string;
   password: string;
   passkeyBound: boolean;
+  contactName?: string;
+}
+
+export interface LogisticsAccount {
+  id: string;
+  gatekeeperId: string;
+  companyName: string;
+  hub: LogisticsHub;
+  roleKind: LogisticsRoleKind;
+  licenseNumber: string;
+  payoutBankDetails: string;
+  email: string;
+  /** Client-side demo password only (not a production secret or private key). */
+  password: string;
+  contactName: string;
+  kybTier: 2 | 3;
+  revShareBps: number;
+  partnerAgreementSigned: boolean;
+  createdAt: string;
+}
+
+export interface RegisterLogisticsInput {
+  companyName: string;
+  hub: LogisticsHub;
+  licenseNumber: string;
+  payoutBankDetails: string;
+  partnerAgreementSigned: boolean;
+  email: string;
+  password: string;
   contactName?: string;
 }
 
@@ -88,6 +123,16 @@ export type AuthSession =
       displayName: string;
       signedInAt: string;
     }
+  | {
+      kind: 'LOGISTICS';
+      logisticsId: string;
+      gatekeeperId: string;
+      roleKind: LogisticsRoleKind;
+      hub: LogisticsHub;
+      email: string;
+      displayName: string;
+      signedInAt: string;
+    }
   | null;
 
 export interface AuthActionResult {
@@ -95,6 +140,8 @@ export interface AuthActionResult {
   error?: string;
   redirectTo?: string;
   businessId?: string;
+  logisticsId?: string;
+  gatekeeperId?: string;
 }
 
 export const ADMIN_ACCOUNT: AdminAccountConfig = {
@@ -181,5 +228,40 @@ export const SEED_BUSINESS_ACCOUNTS: BusinessAccount[] = [
     passkeyBound: true,
     corridorRole: 'SUPPLIER',
     createdAt: '2026-10-02T07:15:00.000Z',
+  },
+];
+
+export const SEED_LOGISTICS_ACCOUNTS: LogisticsAccount[] = [
+  {
+    id: 'log-baiyun',
+    gatekeeperId: 'ZWR-LOG-771204',
+    companyName: 'Baiyun Consolidation Hub Ltd',
+    hub: 'Guangzhou/Yiwu Warehouse',
+    roleKind: 'CONSOLIDATOR',
+    licenseNumber: 'GZ-CUSTOMS-WH-771204',
+    payoutBankDetails: 'Bank of China Guangzhou · 4401-8892-771204',
+    email: 'ops@baiyunhub.cn',
+    password: 'Demo@2026',
+    contactName: 'Chen Wei (Origin Consolidator)',
+    kybTier: 2,
+    revShareBps: 25,
+    partnerAgreementSigned: true,
+    createdAt: '2026-09-10T06:00:00.000Z',
+  },
+  {
+    id: 'log-kilindini',
+    gatekeeperId: 'ZWR-LOG-882910',
+    companyName: 'Kilindini Maritime Clearing Ltd',
+    hub: 'Mombasa Port / Nairobi ICD',
+    roleKind: 'CLEARING_AGENT',
+    licenseNumber: 'KRA-KIFWA-CA-882910',
+    payoutBankDetails: 'NCBA Bank Mombasa · 0100-4419-882910',
+    email: 'clearing@kilindinimaritime.co.ke',
+    password: 'Demo@2026',
+    contactName: 'Hassan Juma (Mombasa Clearing Lead)',
+    kybTier: 2,
+    revShareBps: 25,
+    partnerAgreementSigned: true,
+    createdAt: '2026-09-12T07:30:00.000Z',
   },
 ];

@@ -186,7 +186,7 @@ export async function runDemoScenario(scenario: DemoScenarioId): Promise<Scenari
       geoCoordinates: '23.1579° N, 113.2732° E',
       notes: 'Origin verified; pre-release TOCTOU check triggered.',
       checklistConfirmed: true,
-    });
+    }, { demoSimulation: true });
     useZawiraStore.getState().setActiveRole('ARBITRATOR');
     return {
       ok: true,

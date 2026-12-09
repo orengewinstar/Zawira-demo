@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Building2,
+  Container,
   Eye,
   EyeOff,
   Lock,
@@ -19,10 +20,13 @@ export function LoginPage() {
   const [searchParams] = useSearchParams();
   const redirectParam = searchParams.get('redirect') ?? '';
   const isAdminRedirect = redirectParam.startsWith('/admin');
+  const isConsolidatorRedirect = redirectParam.startsWith('/consolidator');
 
   const businessAccounts = useZawiraStore((s) => s.businessAccounts);
+  const logisticsAccounts = useZawiraStore((s) => s.logisticsAccounts);
   const login = useZawiraStore((s) => s.login);
   const quickLoginBusiness = useZawiraStore((s) => s.quickLoginBusiness);
+  const quickLoginLogistics = useZawiraStore((s) => s.quickLoginLogistics);
   const quickLoginAdmin = useZawiraStore((s) => s.quickLoginAdmin);
   const resetDemo = useZawiraStore((s) => s.resetDemo);
 
@@ -34,6 +38,7 @@ export function LoginPage() {
 
   const resolveDestination = (defaultTarget: string) => {
     if (defaultTarget === '/admin') return '/admin';
+    if (defaultTarget === '/consolidator') return '/consolidator';
     if (redirectParam && redirectParam.startsWith('/app/')) return redirectParam;
     return defaultTarget;
   };
@@ -57,6 +62,16 @@ export function LoginPage() {
       return;
     }
     navigate(resolveDestination(res.redirectTo ?? '/app/dashboard'), { replace: true });
+  };
+
+  const handleQuickLogistics = (logisticsId: string) => {
+    setError(null);
+    const res = quickLoginLogistics(logisticsId);
+    if (!res.ok) {
+      setError(res.error ?? 'Logistics quick login failed.');
+      return;
+    }
+    navigate('/consolidator', { replace: true });
   };
 
   const handleQuickAdmin = () => {
@@ -101,18 +116,19 @@ export function LoginPage() {
       </header>
 
       {/* Split-Screen Sign-In */}
-      <main className="mx-auto grid max-w-6xl gap-8 px-6 py-12 lg:grid-cols-12 lg:items-start">
-        {/* Left: Corporate Credential Form */}
+      <main className="mx-auto grid max-w-6xl gap-8 px-6 py-10 lg:grid-cols-12 lg:items-start">
+        {/* Left: Credential Form */}
         <section className="zawira-card rounded-2xl border border-[#E7E5DF] bg-white p-8 lg:col-span-5">
           <div className="mb-6">
             <p className="text-xs font-semibold uppercase tracking-wider text-[#64615B]">
-              B2B Corporate Access
+              Zawira Network Access
             </p>
             <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-[#18181B]">
               Sign in to Zawira
             </h1>
             <p className="mt-1.5 text-sm text-[#64615B]">
-              Access your 1st-name corporate trust wallet, live trade escrows, and KRA eTIMS statements.
+              Sign in as a Tier A Corporate Business, Tier B Logistics Gatekeeper, or Zawira Ops
+              Admin.
             </p>
           </div>
 
@@ -124,8 +140,21 @@ export function LoginPage() {
                   Authorized Zawira Ops &amp; Compliance Personnel Only
                 </p>
                 <p className="mt-0.5 text-[#B45309]">
-                  Sign in with verified Zawira Admin credentials to access the executive console,
-                  double-entry trial balance, and 2-of-3 arbitration workbench.
+                  Sign in with verified Zawira Admin credentials to access unit economics, the
+                  global trial balance, and the 2-of-3 arbitration workbench.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {isConsolidatorRedirect && (
+            <div className="mb-5 flex items-start gap-3 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] p-3.5 text-xs text-[#0F5132]">
+              <Container className="mt-0.5 h-4 w-4 shrink-0 text-[#0F5132]" />
+              <div>
+                <p className="font-semibold">Tier B Logistics Gatekeeper Verification Required</p>
+                <p className="mt-0.5">
+                  Sign in as a registered Cargo Consolidator or Mombasa Clearing Agent (ZWR-LOG-...)
+                  to submit SHA-256 attestations or +30d customs extensions.
                 </p>
               </div>
             </div>
@@ -140,13 +169,13 @@ export function LoginPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="mb-1.5 block text-xs font-medium text-[#18181B]">
-                Corporate Work Email
+                Work Email
               </label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="cfo@company.co.ke"
+                placeholder="cfo@company.co.ke or ops@baiyunhub.cn"
                 required
                 className="w-full rounded-xl border border-[#E5E1D8] bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#18181B] placeholder:text-[#9A968E] focus:border-[#18181B] focus:bg-white focus:outline-none"
               />
@@ -186,9 +215,9 @@ export function LoginPage() {
             </button>
           </form>
 
-          <div className="mt-6 border-t border-[#EFECE6] pt-5 text-center">
-            <p className="text-xs text-[#64615B]">
-              New corporate entity?{' '}
+          <div className="mt-6 border-t border-[#EFECE6] pt-5 space-y-2 text-center text-xs text-[#64615B]">
+            <p>
+              New importer or supplier?{' '}
               <Link
                 to="/signup"
                 className="font-semibold text-[#18181B] underline decoration-[#D4CFC4] underline-offset-4 hover:decoration-[#18181B]"
@@ -196,23 +225,27 @@ export function LoginPage() {
                 Open Corporate Account →
               </Link>
             </p>
-          </div>
-
-          <div className="mt-5 rounded-xl bg-[#F7F5F0] px-3.5 py-2.5 text-[11px] leading-relaxed text-[#64615B]">
-            Strictly B2B Trade Infrastructure · Kenya CBK VASP Act 2025 Applicant · Client Escrow
-            Float Yield: $0.00 (Phase 1 Ring-Fenced).
+            <p>
+              Cargo consolidator or clearing agent?{' '}
+              <Link
+                to="/signup?type=logistics"
+                className="font-semibold text-[#0F5132] underline decoration-[#A7F3D0] underline-offset-4 hover:decoration-[#0F5132]"
+              >
+                Register Tier B Gatekeeper →
+              </Link>
+            </p>
           </div>
         </section>
 
         {/* Right: 1-Click Demo Quick-Login Directory */}
-        <section className="space-y-4 lg:col-span-7">
+        <section className="space-y-5 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-semibold text-[#18181B]">
                 1-Click Demo Quick-Login
               </h2>
               <p className="text-xs text-[#64615B]">
-                Each corporate entity maintains its own live Zawira Wallet balance &amp; 1st-name vIBAN.
+                Switch across live Corporate Wallets, Tier B Logistics Gatekeepers, and Zawira Admin.
               </p>
             </div>
             <button
@@ -225,59 +258,111 @@ export function LoginPage() {
             </button>
           </div>
 
-          {/* Registered Business Accounts */}
-          <div className="grid gap-3">
-            {businessAccounts.map((biz, idx) => {
-              const badgeLabel =
-                idx === 0
-                  ? 'Business A · Kenya Importer'
-                  : idx === 1
-                    ? 'Business B · Dubai Partner'
-                    : idx === 2
-                      ? 'Business C · Guangzhou Supplier'
-                      : `Registered Business · ${biz.country}`;
-              return (
-                <button
-                  key={biz.id}
-                  type="button"
-                  onClick={() => handleQuickBusiness(biz.id)}
-                  className="group flex w-full items-center justify-between gap-4 rounded-2xl border border-[#E7E5DF] bg-white p-4 text-left transition-all hover:border-[#18181B] hover:shadow-sm"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1 rounded-full border border-[#E5E1D8] bg-[#F7F5F0] px-2.5 py-0.5 text-[11px] font-medium text-[#64615B]">
-                        <Building2 className="h-3 w-3" />
-                        {badgeLabel}
-                      </span>
-                      <span className="rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-semibold text-[#0F5132]">
-                        KYB Tier {biz.kybTier}
+          {/* Tier A: Registered Business Accounts */}
+          <div className="space-y-2.5">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64615B]">
+              Tier A · Corporate Importers &amp; Network Businesses
+            </p>
+            <div className="grid gap-2.5">
+              {businessAccounts.map((biz, idx) => {
+                const badgeLabel =
+                  idx === 0
+                    ? 'Business A · Kenya Importer'
+                    : idx === 1
+                      ? 'Business B · Dubai Partner'
+                      : idx === 2
+                        ? 'Business C · Guangzhou Supplier'
+                        : `Registered Business · ${biz.country}`;
+                return (
+                  <button
+                    key={biz.id}
+                    type="button"
+                    onClick={() => handleQuickBusiness(biz.id)}
+                    className="group flex w-full items-center justify-between gap-4 rounded-2xl border border-[#E7E5DF] bg-white p-4 text-left transition-all hover:border-[#18181B] hover:shadow-sm"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[#E5E1D8] bg-[#F7F5F0] px-2.5 py-0.5 text-[11px] font-medium text-[#64615B]">
+                          <Building2 className="h-3 w-3" />
+                          {badgeLabel}
+                        </span>
+                        <span className="rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-semibold text-[#0F5132]">
+                          KYB Tier {biz.kybTier}
+                        </span>
+                      </div>
+                      <p className="mt-1.5 truncate text-sm font-semibold text-[#18181B]">
+                        {biz.legalName}
+                      </p>
+                      <p className="mt-0.5 font-mono text-[11px] text-[#64615B]">
+                        {biz.zawiraId} · {biz.handle} · {biz.email}
+                      </p>
+                    </div>
+
+                    <div className="shrink-0 text-right">
+                      <p className="text-[11px] text-[#64615B]">Wallet Balance</p>
+                      <p className="font-mono-num text-base font-semibold text-[#18181B]">
+                        ${biz.walletBalanceUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </p>
+                      <span className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-[#64615B] group-hover:text-[#18181B]">
+                        Enter Portal <ArrowRight className="h-3.5 w-3.5" />
                       </span>
                     </div>
-                    <p className="mt-2 truncate text-sm font-semibold text-[#18181B]">
-                      {biz.legalName}
-                    </p>
-                    <p className="mt-0.5 font-mono text-[11px] text-[#64615B]">
-                      {biz.zawiraId} · {biz.handle} · {biz.email}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Tier B: Pre-Seeded Logistics Gatekeepers */}
+          <div className="space-y-2.5">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#0F5132]">
+              Tier B · Logistics Gatekeepers (Surface 2 Verifiers)
+            </p>
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {logisticsAccounts.map((log) => (
+                <button
+                  key={log.id}
+                  type="button"
+                  onClick={() => handleQuickLogistics(log.id)}
+                  className="group flex flex-col justify-between gap-3 rounded-2xl border border-[#E7E5DF] bg-white p-4 text-left transition-all hover:border-[#0F5132] hover:shadow-sm"
+                >
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-semibold text-[#0F5132]">
+                        <Container className="h-3 w-3" />
+                        {log.roleKind === 'CONSOLIDATOR'
+                          ? 'Guangzhou Consolidator'
+                          : 'Mombasa Clearing Agent'}
+                      </span>
+                      <span className="font-mono text-[10px] font-semibold text-[#64615B]">
+                        {log.gatekeeperId}
+                      </span>
+                    </div>
+                    <p className="mt-2 text-sm font-semibold text-[#18181B]">{log.companyName}</p>
+                    <p className="mt-0.5 text-[11px] text-[#64615B]">{log.hub}</p>
+                    <p className="mt-1 font-mono text-[10px] text-[#64615B] truncate">
+                      {log.email}
                     </p>
                   </div>
 
-                  <div className="shrink-0 text-right">
-                    <p className="text-[11px] text-[#64615B]">Wallet Balance</p>
-                    <p className="font-mono-num text-base font-semibold text-[#18181B]">
-                      ${biz.walletBalanceUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </p>
-                    <span className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-[#64615B] group-hover:text-[#18181B]">
-                      Enter Portal <ArrowRight className="h-3.5 w-3.5" />
+                  <div className="flex items-center justify-between border-t border-[#EFECE6] pt-2.5 text-xs">
+                    <span className="text-[11px] text-[#64615B]">
+                      {log.roleKind === 'CONSOLIDATOR'
+                        ? 'SHA-256 Origin · 0.25%'
+                        : 'Port Arrival & +30d Hold'}
+                    </span>
+                    <span className="inline-flex items-center gap-1 font-semibold text-[#0F5132]">
+                      Sign In <ArrowRight className="h-3.5 w-3.5" />
                     </span>
                   </div>
                 </button>
-              );
-            })}
+              ))}
+            </div>
           </div>
 
           {/* Dedicated Zawira Admin Console Card */}
-          <div className="pt-2">
-            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[#64615B]">
+          <div className="space-y-2">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64615B]">
               Internal Zawira Operations (Restricted)
             </p>
             <button

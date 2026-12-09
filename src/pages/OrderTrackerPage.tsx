@@ -161,7 +161,7 @@ export const OrderTrackerPage: React.FC = () => {
             geoCoordinates: '23.1291° N, 113.2644° E',
             notes: 'Geotagged packing-list inspection & container seal verified (SHA-256).',
             checklistConfirmed: true,
-          })
+          }, { demoSimulation: true })
         );
       }
       return runAction(() =>
@@ -171,7 +171,7 @@ export const OrderTrackerPage: React.FC = () => {
           locationLabel: 'Mombasa Port / Kilindini ICD',
           geoCoordinates: '4.0435° S, 39.6682° E',
           notes: 'Cargo cleared Kilindini ICD; buyer inspection window opened.',
-        })
+        }, { demoSimulation: true })
       );
     }
 

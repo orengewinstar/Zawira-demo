@@ -31,11 +31,14 @@ import {
   ADMIN_ACCOUNT,
   COUNTRY_PROVISIONING_META,
   SEED_BUSINESS_ACCOUNTS,
+  SEED_LOGISTICS_ACCOUNTS,
   type AuthActionResult,
   type AuthSession,
   type BusinessAccount,
+  type LogisticsAccount,
   type PartnerTrustBank,
   type RegisterBusinessInput,
+  type RegisterLogisticsInput,
   type WalletFundingRail,
   type WalletTopUpRecord,
 } from '@/types/auth';
@@ -166,10 +169,15 @@ export interface CreateOrderInput {
   networkHandle?: string;
 }
 
+export interface GatekeeperActionOptions {
+  demoSimulation?: boolean;
+}
+
 interface ZawiraStoreState {
-  // Auth & Multi-Business Registry
+  // Auth, Multi-Business & Tier B Logistics Gatekeeper Registry
   authSession: AuthSession;
   businessAccounts: BusinessAccount[];
+  logisticsAccounts: LogisticsAccount[];
   walletTopUps: WalletTopUpRecord[];
 
   // Core Operational State
@@ -194,11 +202,14 @@ interface ZawiraStoreState {
 
   // Auth & Account Actions
   getCurrentBusiness: () => BusinessAccount | null;
+  getCurrentLogistics: () => LogisticsAccount | null;
   login: (email: string, password: string) => AuthActionResult;
   quickLoginBusiness: (businessId: string) => AuthActionResult;
+  quickLoginLogistics: (logisticsId: string) => AuthActionResult;
   quickLoginAdmin: () => AuthActionResult;
   logout: () => void;
   registerBusiness: (input: RegisterBusinessInput) => AuthActionResult;
+  registerLogistics: (input: RegisterLogisticsInput) => AuthActionResult;
   topUpZawiraWallet: (params: {
     amountUsd: number;
     bankName: PartnerTrustBank;
@@ -238,9 +249,14 @@ interface ZawiraStoreState {
       geoCoordinates: string;
       notes: string;
       checklistConfirmed: boolean;
-    }
+    },
+    opts?: GatekeeperActionOptions
   ) => Promise<ActionFeedback>;
-  extendCustomsHold: (orderId: string, noticeRef: string) => Promise<ActionFeedback>;
+  extendCustomsHold: (
+    orderId: string,
+    noticeRef: string,
+    opts?: GatekeeperActionOptions
+  ) => Promise<ActionFeedback>;
   submitArrivalAttestation: (
     orderId: string,
     input: {
@@ -249,7 +265,8 @@ interface ZawiraStoreState {
       locationLabel: string;
       geoCoordinates: string;
       notes: string;
-    }
+    },
+    opts?: GatekeeperActionOptions
   ) => Promise<ActionFeedback>;
   confirmDeliveryAndRelease: (orderId: string) => Promise<ActionFeedback>;
   claimTimeoutRefund: (orderId: string) => Promise<ActionFeedback>;
@@ -286,8 +303,8 @@ const roleLabel = (r: ActorRole) =>
   ({
     ACCOUNTANT: 'Grace Njeri (Accountant — Maker)',
     CFO: 'Wanjiku Mwangi (CFO — Checker)',
-    CONSOLIDATOR: 'Chen Wei (Guangzhou Apex Cargo)',
-    CLEARING_AGENT: 'Hassan Juma (Kilindini Clearing Mombasa)',
+    CONSOLIDATOR: 'Chen Wei (Baiyun Consolidation Hub)',
+    CLEARING_AGENT: 'Hassan Juma (Kilindini Maritime Clearing)',
     SUPPLIER: 'Li Ming (Overseas Supplier)',
     ARBITRATOR: 'Winstar O. (Zawira Compliance Arbitrator — Key 3)',
   })[r];
@@ -297,6 +314,7 @@ export const useZawiraStore = create<ZawiraStoreState>()(
     (set, get) => ({
       authSession: null,
       businessAccounts: SEED_BUSINESS_ACCOUNTS,
+      logisticsAccounts: SEED_LOGISTICS_ACCOUNTS,
       walletTopUps: [],
 
       activeRole: 'CFO',
@@ -329,12 +347,20 @@ export const useZawiraStore = create<ZawiraStoreState>()(
         return s.businessAccounts.find((b) => b.id === session.businessId) ?? null;
       },
 
+      getCurrentLogistics: () => {
+        const s = get();
+        const session = s.authSession;
+        if (session?.kind !== 'LOGISTICS') return null;
+        return s.logisticsAccounts.find((l) => l.id === session.logisticsId) ?? null;
+      },
+
       login: (email, password) => {
         const normalized = email.trim().toLowerCase();
         if (!normalized || !password) {
-          return { ok: false, error: 'Enter both your corporate email and password.' };
+          return { ok: false, error: 'Enter both your work email and password.' };
         }
 
+        // 1. Check Zawira Admin
         if (normalized === ADMIN_ACCOUNT.email.toLowerCase()) {
           if (password !== ADMIN_ACCOUNT.password) {
             return { ok: false, error: 'Invalid Zawira Admin credentials.' };
@@ -353,35 +379,69 @@ export const useZawiraStore = create<ZawiraStoreState>()(
           return { ok: true, redirectTo: '/admin' };
         }
 
+        // 2. Check Tier A Corporate Business Accounts
         const biz = get().businessAccounts.find(
           (b) => b.email.toLowerCase() === normalized && b.password === password
         );
-        if (!biz) {
+        if (biz) {
+          set((st) => ({
+            authSession: {
+              kind: 'BUSINESS',
+              businessId: biz.id,
+              email: biz.email,
+              displayName: biz.legalName,
+              signedInAt: new Date(st.getNowMs()).toISOString(),
+            },
+            activeRole: 'CFO',
+            kybProfile: toCorporateKybProfile(biz, st.kybProfile),
+            lastBannerMessage: `Signed in as ${biz.legalName} (${biz.zawiraId}).`,
+          }));
+          return { ok: true, redirectTo: '/app/dashboard', businessId: biz.id };
+        }
+
+        // 3. Check Tier B Logistics Gatekeeper Accounts
+        const log = get().logisticsAccounts.find(
+          (l) => l.email.toLowerCase() === normalized && l.password === password
+        );
+        if (log) {
+          set((st) => ({
+            authSession: {
+              kind: 'LOGISTICS',
+              logisticsId: log.id,
+              gatekeeperId: log.gatekeeperId,
+              roleKind: log.roleKind,
+              hub: log.hub,
+              email: log.email,
+              displayName: log.companyName,
+              signedInAt: new Date(st.getNowMs()).toISOString(),
+            },
+            activeRole: log.roleKind,
+            lastBannerMessage: `Signed in as Tier B Gatekeeper: ${log.companyName} (${log.gatekeeperId}).`,
+          }));
           return {
-            ok: false,
-            error: 'Invalid corporate email or password. Use a demo account or open a new corporate account.',
+            ok: true,
+            redirectTo: '/consolidator',
+            logisticsId: log.id,
+            gatekeeperId: log.gatekeeperId,
           };
         }
 
-        set((st) => ({
-          authSession: {
-            kind: 'BUSINESS',
-            businessId: biz.id,
-            email: biz.email,
-            displayName: biz.legalName,
-            signedInAt: new Date(st.getNowMs()).toISOString(),
-          },
-          activeRole: 'CFO',
-          kybProfile: toCorporateKybProfile(biz, st.kybProfile),
-          lastBannerMessage: `Signed in as ${biz.legalName} (${biz.zawiraId}).`,
-        }));
-        return { ok: true, redirectTo: '/app/dashboard', businessId: biz.id };
+        return {
+          ok: false,
+          error: 'Invalid credentials. Use a demo quick-login card or register a new corporate/logistics account.',
+        };
       },
 
       quickLoginBusiness: (businessId) => {
         const biz = get().businessAccounts.find((b) => b.id === businessId);
         if (!biz) return { ok: false, error: 'Demo business account not found.' };
         return get().login(biz.email, biz.password);
+      },
+
+      quickLoginLogistics: (logisticsId) => {
+        const log = get().logisticsAccounts.find((l) => l.id === logisticsId);
+        if (!log) return { ok: false, error: 'Demo logistics gatekeeper account not found.' };
+        return get().login(log.email, log.password);
       },
 
       quickLoginAdmin: () => get().login(ADMIN_ACCOUNT.email, ADMIN_ACCOUNT.password),
@@ -403,21 +463,26 @@ export const useZawiraStore = create<ZawiraStoreState>()(
           return { ok: false, error: 'Complete all corporate KYB and login fields.' };
         }
         if (!input.uboConfirmed) {
-          return { ok: false, error: 'You must confirm UBO (>= 20% shareholding) verification to open a B2B account.' };
+          return {
+            ok: false,
+            error: 'You must confirm UBO (>= 20% shareholding) verification to open a B2B account.',
+          };
         }
         const exists =
           email === ADMIN_ACCOUNT.email.toLowerCase() ||
-          get().businessAccounts.some((b) => b.email.toLowerCase() === email);
+          get().businessAccounts.some((b) => b.email.toLowerCase() === email) ||
+          get().logisticsAccounts.some((l) => l.email.toLowerCase() === email);
         if (exists) {
           return { ok: false, error: 'An account with that work email already exists. Please sign in.' };
         }
 
         const meta = COUNTRY_PROVISIONING_META[input.country];
         const digits = String(Math.floor(100_000 + Math.random() * 899_999));
-        const baseSlug = legalName
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '')
-          .slice(0, 14) || 'business';
+        const baseSlug =
+          legalName
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '')
+            .slice(0, 14) || 'business';
         const slugTaken = get().businessAccounts.some((b) => b.handle === `@${baseSlug}`);
         const handle = slugTaken ? `@${baseSlug}${digits.slice(0, 2)}` : `@${baseSlug}`;
 
@@ -469,6 +534,89 @@ export const useZawiraStore = create<ZawiraStoreState>()(
         }));
 
         return { ok: true, redirectTo: '/app/dashboard', businessId: newBiz.id };
+      },
+
+      registerLogistics: (input) => {
+        const companyName = input.companyName.trim();
+        const licenseNumber = input.licenseNumber.trim();
+        const payoutBankDetails = input.payoutBankDetails.trim();
+        const email = input.email.trim().toLowerCase();
+
+        if (!companyName || !licenseNumber || !payoutBankDetails || !email || !input.password) {
+          return { ok: false, error: 'Complete all logistics license, bank payout, and login fields.' };
+        }
+        if (!input.partnerAgreementSigned) {
+          return {
+            ok: false,
+            error:
+              'You must sign the Tier B Partner Verification Agreement (100% Raw PDF Ban & SHA-256 Attestation SLA).',
+          };
+        }
+        const exists =
+          email === ADMIN_ACCOUNT.email.toLowerCase() ||
+          get().businessAccounts.some((b) => b.email.toLowerCase() === email) ||
+          get().logisticsAccounts.some((l) => l.email.toLowerCase() === email);
+        if (exists) {
+          return { ok: false, error: 'An account with that work email already exists. Please sign in.' };
+        }
+
+        const digits = String(Math.floor(100_000 + Math.random() * 899_999));
+        const gatekeeperId = `ZWR-LOG-${digits}`;
+        const roleKind =
+          input.hub === 'Guangzhou/Yiwu Warehouse' ? 'CONSOLIDATOR' : 'CLEARING_AGENT';
+        const nowIso = new Date(get().getNowMs()).toISOString();
+
+        const newLog: LogisticsAccount = {
+          id: `log-${digits}`,
+          gatekeeperId,
+          companyName,
+          hub: input.hub,
+          roleKind,
+          licenseNumber,
+          payoutBankDetails,
+          email,
+          password: input.password,
+          contactName:
+            input.contactName?.trim() ||
+            (roleKind === 'CONSOLIDATOR' ? 'Origin Verification Lead' : 'Port Clearing Officer'),
+          kybTier: 2,
+          revShareBps: 25,
+          partnerAgreementSigned: true,
+          createdAt: nowIso,
+        };
+
+        set((st) => ({
+          logisticsAccounts: [...st.logisticsAccounts, newLog],
+          authSession: {
+            kind: 'LOGISTICS',
+            logisticsId: newLog.id,
+            gatekeeperId: newLog.gatekeeperId,
+            roleKind: newLog.roleKind,
+            hub: newLog.hub,
+            email: newLog.email,
+            displayName: newLog.companyName,
+            signedInAt: nowIso,
+          },
+          activeRole: newLog.roleKind,
+          lastBannerMessage: `Tier B Logistics Gatekeeper provisioned: ${newLog.companyName} (${newLog.gatekeeperId}).`,
+          notifications: [
+            {
+              id: `n-${Date.now()}`,
+              title: 'Tier B Logistics Gatekeeper Verified',
+              message: `${newLog.companyName} issued Gatekeeper ID ${newLog.gatekeeperId} (${newLog.hub}) with 0.25% embedded revenue-share enabled.`,
+              severity: 'success',
+              timestamp: nowIso,
+            },
+            ...st.notifications,
+          ],
+        }));
+
+        return {
+          ok: true,
+          redirectTo: '/consolidator',
+          logisticsId: newLog.id,
+          gatekeeperId: newLog.gatekeeperId,
+        };
       },
 
       topUpZawiraWallet: async ({ amountUsd, bankName, rail, simulateFlaggedSender }) => {
@@ -703,7 +851,9 @@ export const useZawiraStore = create<ZawiraStoreState>()(
         const keepSession =
           current?.kind === 'ADMIN' ||
           (current?.kind === 'BUSINESS' &&
-            SEED_BUSINESS_ACCOUNTS.some((b) => b.id === current.businessId))
+            SEED_BUSINESS_ACCOUNTS.some((b) => b.id === current.businessId)) ||
+          (current?.kind === 'LOGISTICS' &&
+            SEED_LOGISTICS_ACCOUNTS.some((l) => l.id === current.logisticsId))
             ? current
             : null;
         const activeSeedBiz =
@@ -714,6 +864,7 @@ export const useZawiraStore = create<ZawiraStoreState>()(
         set({
           authSession: keepSession,
           businessAccounts: SEED_BUSINESS_ACCOUNTS,
+          logisticsAccounts: SEED_LOGISTICS_ACCOUNTS,
           walletTopUps: [],
           virtualTimeOffsetMs: 0,
           kybProfile: activeSeedBiz
@@ -967,7 +1118,6 @@ export const useZawiraStore = create<ZawiraStoreState>()(
         const fGuard = validateOrderFunding(order, nowMs, effectiveKybTier);
         if (!fGuard.ok) return { ok: false, message: fGuard.message! };
 
-        // Check live Zawira Wallet balance when paying from ZAWIRA_BALANCE
         const totalWalletDebitUsd = round2(
           order.principalUsd + order.blendedFeeUsd + order.totalTaxUsd
         );
@@ -1135,10 +1285,20 @@ export const useZawiraStore = create<ZawiraStoreState>()(
         return { ok: true, message: 'Order cancelled.' };
       },
 
-      submitOriginAttestation: async (orderId, input) => {
+      submitOriginAttestation: async (orderId, input, opts) => {
         const s = get();
         const order = s.orders.find((o) => o.id === orderId);
         if (!order) return { ok: false, message: 'Order not found.' };
+
+        const gatekeeper = s.getCurrentLogistics();
+        if (!opts?.demoSimulation && (!gatekeeper || gatekeeper.roleKind !== 'CONSOLIDATOR')) {
+          return {
+            ok: false,
+            message:
+              'Tier B Gatekeeper Guard: Sign in as a registered Origin Cargo Consolidator (e.g. Baiyun Consolidation Hub · ZWR-LOG-771204) to submit geotagged SHA-256 Warehouse Receipts.',
+          };
+        }
+
         const pdf = validateNoRawPdfUpload(input.fileName, input.mimeType);
         if (!pdf.ok) return { ok: false, message: pdf.message! };
         if (!input.checklistConfirmed) {
@@ -1159,11 +1319,15 @@ export const useZawiraStore = create<ZawiraStoreState>()(
           `ORIGIN|${order.orderRef}|${input.fileName}|${input.geoCoordinates}`
         );
         const nowIso = new Date(s.getNowMs()).toISOString();
+        const verifierLabel = gatekeeper
+          ? `${gatekeeper.companyName} (${gatekeeper.gatekeeperId})`
+          : order.consolidatorName;
+
         const att = {
           id: `att-${Date.now()}`,
           type: 'ORIGIN_WAREHOUSE_RECEIPT' as const,
           submittedByRole: 'CONSOLIDATOR' as const,
-          submittedByName: order.consolidatorName,
+          submittedByName: verifierLabel,
           ...input,
           sha256Hash: hash,
           submittedAt: nowIso,
@@ -1220,13 +1384,13 @@ export const useZawiraStore = create<ZawiraStoreState>()(
               from: order.state,
               to: nextState,
               actorRole: 'CONSOLIDATOR',
-              actorName: roleLabel('CONSOLIDATOR'),
+              actorName: verifierLabel,
               timestamp: nowIso,
               summary: isFob
                 ? isClosedLoop
-                  ? `FOB SHA-256 Receipt verified -> TOCTOU clean -> credited $${order.principalUsd.toLocaleString()} to ${order.supplierCompany} (${order.networkBusinessId}) Zawira Wallet.`
-                  : `FOB SHA-256 Warehouse Receipt attested -> TOCTOU clean -> released ${order.supplierPayoutFiat.toLocaleString()} ${order.payoutCurrency}.`
-                : 'Origin SHA-256 Warehouse Receipt anchored; awaiting Mombasa DAP/CIF arrival.',
+                  ? `FOB SHA-256 Receipt verified by ${verifierLabel} -> TOCTOU clean -> credited $${order.principalUsd.toLocaleString()} to ${order.supplierCompany} (${order.networkBusinessId}) Zawira Wallet.`
+                  : `FOB SHA-256 Warehouse Receipt attested by ${verifierLabel} -> TOCTOU clean -> released ${order.supplierPayoutFiat.toLocaleString()} ${order.payoutCurrency}.`
+                : `Origin SHA-256 Warehouse Receipt anchored by ${verifierLabel}; awaiting Mombasa DAP/CIF arrival.`,
               txHash: tx.tx.txHash,
             },
           ],
@@ -1252,11 +1416,22 @@ export const useZawiraStore = create<ZawiraStoreState>()(
         return { ok: true, message: isFob ? 'FOB released.' : 'Origin attested.' };
       },
 
-      extendCustomsHold: async (orderId, noticeRef) => {
+      extendCustomsHold: async (orderId, noticeRef, opts) => {
         const s = get();
         const order = s.orders.find((o) => o.id === orderId);
         if (!order) return { ok: false, message: 'Order not found.' };
-        const guard = validateCustomsExtension(order, s.activeRole);
+
+        const gatekeeper = s.getCurrentLogistics();
+        if (!opts?.demoSimulation && (!gatekeeper || gatekeeper.roleKind !== 'CLEARING_AGENT')) {
+          return {
+            ok: false,
+            message:
+              'Tier B Clearing Agent Guard: Sign in as a registered Mombasa Clearing Agent (e.g. Kilindini Maritime Clearing · ZWR-LOG-882910) to trigger +30d customs hold extensions.',
+          };
+        }
+
+        const effectiveRole: ActorRole = opts?.demoSimulation ? 'CLEARING_AGENT' : s.activeRole;
+        const guard = validateCustomsExtension(order, effectiveRole);
         if (!guard.ok) return { ok: false, message: guard.message! };
 
         set({ isOnchainBusy: true });
@@ -1267,6 +1442,9 @@ export const useZawiraStore = create<ZawiraStoreState>()(
         );
         const nowIso = new Date(s.getNowMs()).toISOString();
         const ext = order.customsExtensionsUsed + 1;
+        const agentLabel = gatekeeper
+          ? `${gatekeeper.companyName} (${gatekeeper.gatekeeperId})`
+          : roleLabel('CLEARING_AGENT');
 
         set((st) => ({
           isOnchainBusy: false,
@@ -1285,9 +1463,9 @@ export const useZawiraStore = create<ZawiraStoreState>()(
                       from: o.state,
                       to: TradeState.CUSTOMS_HOLD_EXTENDED,
                       actorRole: 'CLEARING_AGENT',
-                      actorName: roleLabel('CLEARING_AGENT'),
+                      actorName: agentLabel,
                       timestamp: nowIso,
-                      summary: `Mombasa Clearing Agent extended customs lock +30d (${ext}/2): ${noticeRef}`,
+                      summary: `${agentLabel} extended customs lock +30d (${ext}/2): ${noticeRef}`,
                       txHash: tx.tx.txHash,
                     },
                   ],
@@ -1299,10 +1477,20 @@ export const useZawiraStore = create<ZawiraStoreState>()(
         return { ok: true, message: `Customs hold extended +30d (${ext}/2).` };
       },
 
-      submitArrivalAttestation: async (orderId, input) => {
+      submitArrivalAttestation: async (orderId, input, opts) => {
         const s = get();
         const order = s.orders.find((o) => o.id === orderId);
         if (!order) return { ok: false, message: 'Order not found.' };
+
+        const gatekeeper = s.getCurrentLogistics();
+        if (!opts?.demoSimulation && (!gatekeeper || gatekeeper.roleKind !== 'CLEARING_AGENT')) {
+          return {
+            ok: false,
+            message:
+              'Tier B Clearing Agent Guard: Sign in as a registered Mombasa Clearing Agent (e.g. Kilindini Maritime Clearing · ZWR-LOG-882910) to submit port arrival attestations.',
+          };
+        }
+
         const pdf = validateNoRawPdfUpload(input.fileName, input.mimeType);
         if (!pdf.ok) return { ok: false, message: pdf.message! };
         const guard = canTransition(order.state, TradeState.INSPECTION_WINDOW, {
@@ -1319,6 +1507,9 @@ export const useZawiraStore = create<ZawiraStoreState>()(
         );
         const nowMs = s.getNowMs();
         const nowIso = new Date(nowMs).toISOString();
+        const agentLabel = gatekeeper
+          ? `${gatekeeper.companyName} (${gatekeeper.gatekeeperId})`
+          : order.clearingAgentName;
 
         set((st) => ({
           isOnchainBusy: false,
@@ -1334,7 +1525,7 @@ export const useZawiraStore = create<ZawiraStoreState>()(
                       id: `att-${Date.now()}`,
                       type: 'PORT_ARRIVAL_PROOF',
                       submittedByRole: 'CLEARING_AGENT',
-                      submittedByName: o.clearingAgentName,
+                      submittedByName: agentLabel,
                       ...input,
                       sha256Hash: hash,
                       checklistConfirmed: true,
@@ -1349,9 +1540,9 @@ export const useZawiraStore = create<ZawiraStoreState>()(
                       from: o.state,
                       to: TradeState.INSPECTION_WINDOW,
                       actorRole: 'CLEARING_AGENT',
-                      actorName: roleLabel('CLEARING_AGENT'),
+                      actorName: agentLabel,
                       timestamp: nowIso,
-                      summary: `Mombasa arrival verified -> routed into ${o.inspectionWindowHours}h INSPECTION_WINDOW.`,
+                      summary: `Mombasa arrival verified by ${agentLabel} -> routed into ${o.inspectionWindowHours}h INSPECTION_WINDOW.`,
                       txHash: tx.tx.txHash,
                     },
                   ],
@@ -1837,6 +2028,7 @@ export const useZawiraStore = create<ZawiraStoreState>()(
       partialize: (state) => ({
         authSession: state.authSession,
         businessAccounts: state.businessAccounts,
+        logisticsAccounts: state.logisticsAccounts,
         walletTopUps: state.walletTopUps,
         activeRole: state.activeRole,
         supplierLanguage: state.supplierLanguage,
