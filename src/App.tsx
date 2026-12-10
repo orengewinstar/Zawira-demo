@@ -14,6 +14,7 @@ import { ApprovalsPage } from '@/pages/ApprovalsPage';
 import { OrderTrackerPage } from '@/pages/OrderTrackerPage';
 import { DisputeRoomPage } from '@/pages/DisputeRoomPage';
 import { LedgerTaxPage } from '@/pages/LedgerTaxPage';
+import { TradeScorePage } from '@/pages/TradeScorePage';
 import { ConsolidatorPage } from '@/pages/ConsolidatorPage';
 import { SupplierTrustPage } from '@/pages/SupplierTrustPage';
 import { AdminOpsPage } from '@/pages/AdminOpsPage';
@@ -143,6 +144,16 @@ export default function App() {
             <RequireBusiness>
               <AppShell>
                 <LedgerTaxPage />
+              </AppShell>
+            </RequireBusiness>
+          }
+        />
+        <Route
+          path="/app/trade-score"
+          element={
+            <RequireBusiness>
+              <AppShell>
+                <TradeScorePage />
               </AppShell>
             </RequireBusiness>
           }

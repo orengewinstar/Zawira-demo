@@ -3,59 +3,87 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
-    --zawira-canvas: #f7f5f0;
-    --zawira-sidebar: #efece6;
-    --zawira-card: #ffffff;
-    --zawira-border: #e7e5df;
-    --zawira-ink: #18181b;
-    --zawira-muted: #64615b;
-    --zawira-emerald: #0f5132;
-    --zawira-amber: #b45309;
-    --zawira-crimson: #be123c;
-  }
-
   html {
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    background-color: #f7f5f0;
-    color: #18181b;
     scroll-behavior: smooth;
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+    background-color: #F7F5F0;
+    color: #18181B;
   }
 
-  ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+  body {
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+    background-color: #F7F5F0;
+    color: #18181B;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
-  ::-webkit-scrollbar-track {
-    background: #f7f5f0;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    background: #d6d2c9;
-    border-radius: 9999px;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    background: #bdb7ab;
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    letter-spacing: -0.025em;
   }
 }
 
 @layer components {
   .zawira-card {
-    @apply bg-white border border-[#E7E5DF] rounded-2xl shadow-[0_1px_3px_rgba(24,24,27,0.04)];
+    background-color: #FFFFFF;
+    border: 1px solid #E7E5DF;
+    border-radius: 1rem;
+    box-shadow: 0 1px 2px rgba(24, 24, 27, 0.03), 0 4px 16px -8px rgba(24, 24, 27, 0.05);
   }
-  .zawira-btn-primary {
-    @apply bg-[#18181B] hover:bg-[#27272A] text-white font-semibold rounded-xl transition-colors disabled:opacity-45;
+
+  .zawira-pill-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-[#18181B] hover:bg-[#27272A] text-white font-medium transition-colors;
   }
-  .zawira-btn-secondary {
-    @apply bg-white hover:bg-[#F7F5F0] text-[#18181B] border border-[#E5E1D8] font-medium rounded-xl transition-colors disabled:opacity-45;
+
+  .zawira-pill-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-[#D6D3CB] bg-white hover:bg-[#F7F5F0] text-[#18181B] font-medium transition-colors;
+  }
+
+  .zawira-body-copy {
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+    font-weight: 400;
+    font-size: 15.5px;
+    line-height: 1.65;
+    color: #44403C;
   }
 }
 
 @layer utilities {
-  .font-mono-num {
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  /* Tabular UI & Currency Numerals (DM Sans tabular-nums — NOT monospace) */
+  .font-mono-num,
+  .font-num {
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1, 'lnum' 1;
+  }
+
+  /* Strict Technical Monospace (cryptographic hashes 0x..., vIBANs, KRA eTIMS CU serials ONLY) */
+  .font-tech {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
     font-variant-numeric: tabular-nums;
   }
+}
+
+/* Subtle institutional scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D6D2C9;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #A8A29E;
 }

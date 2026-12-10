@@ -6,10 +6,12 @@ import {
   Download,
   FileSpreadsheet,
   FileText,
+  Printer,
   ShieldCheck,
 } from 'lucide-react';
 import { REFERENCE_FX } from '@/config/constants';
 import { buildKraEtimsInvoice } from '@/engine/ledger';
+import { KraEtimsInvoiceModal } from '@/components/shared/KraEtimsInvoiceModal';
 import {
   StatusBadge,
   formatKes,
@@ -45,6 +47,7 @@ export const LedgerTaxPage: React.FC = () => {
       : null;
 
   const [activeTab, setActiveTab] = useState<ClientLedgerTab>('statement');
+  const [previewInvoiceOrder, setPreviewInvoiceOrder] = useState<TradeOrder | null>(null);
 
   const isOutgoingForMe = (o: TradeOrder) => {
     if (!currentBusiness) return false;
@@ -161,14 +164,26 @@ export const LedgerTaxPage: React.FC = () => {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={exportStatementCsv}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#18181B] hover:bg-[#27272A] text-white text-xs font-semibold transition-colors"
-        >
-          <FileSpreadsheet className="h-4 w-4" />
-          Export Statement CSV
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {selectedOrder && (
+            <button
+              type="button"
+              onClick={() => setPreviewInvoiceOrder(selectedOrder)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#E5E1D8] bg-white hover:bg-[#EFECE6] text-[#18181B] text-xs font-semibold transition-colors"
+            >
+              <Printer className="h-4 w-4" />
+              Preview eTIMS Tax Invoice
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={exportStatementCsv}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#18181B] hover:bg-[#27272A] text-white text-xs font-semibold transition-colors"
+          >
+            <FileSpreadsheet className="h-4 w-4" />
+            Export Statement CSV
+          </button>
+        </div>
       </div>
 
       {/* 3 Clean Client-Facing KPI Cards */}
@@ -266,7 +281,8 @@ export const LedgerTaxPage: React.FC = () => {
                     <th className="py-3 px-4 text-right">Principal (USD)</th>
                     <th className="py-3 px-4 text-right">Service Fee</th>
                     <th className="py-3 px-4 text-right">KRA Tax (10%+16%)</th>
-                    <th className="py-3 px-6">Status</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-6 text-right">Invoice</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E7E5DF]">
@@ -289,7 +305,7 @@ export const LedgerTaxPage: React.FC = () => {
                       </td>
                       <td className="py-3.5 px-4 text-right font-mono-num text-[#64615B]">$0.00</td>
                       <td className="py-3.5 px-4 text-right font-mono-num text-[#64615B]">$0.00</td>
-                      <td className="py-3.5 px-6">
+                      <td className="py-3.5 px-4">
                         <span
                           className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold border ${
                             t.status === 'CREDITED'
@@ -300,6 +316,7 @@ export const LedgerTaxPage: React.FC = () => {
                           {t.status === 'CREDITED' ? 'Credited 1:1' : 'TRM Blocked'}
                         </span>
                       </td>
+                      <td className="py-3.5 px-6 text-right text-[11px] text-[#64615B]">—</td>
                     </tr>
                   ))}
 
@@ -345,8 +362,18 @@ export const LedgerTaxPage: React.FC = () => {
                         <td className="py-3.5 px-4 text-right font-mono-num text-[#64615B]">
                           {incoming ? '$0.00' : formatUsd(o.totalTaxUsd)}
                         </td>
-                        <td className="py-3.5 px-6">
+                        <td className="py-3.5 px-4">
                           <StatusBadge state={o.state} />
+                        </td>
+                        <td className="py-3.5 px-6 text-right">
+                          <button
+                            type="button"
+                            onClick={() => setPreviewInvoiceOrder(o)}
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#18181B] hover:underline"
+                          >
+                            <Printer className="h-3 w-3" />
+                            eTIMS A4
+                          </button>
                         </td>
                       </tr>
                     );
@@ -376,7 +403,7 @@ export const LedgerTaxPage: React.FC = () => {
             </div>
 
             {myOrders.length > 0 && (
-              <div className="flex items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2.5">
                 <select
                   value={selectedOrder?.id ?? ''}
                   onChange={(e) => setSelectedOrderId(e.target.value)}
@@ -390,9 +417,18 @@ export const LedgerTaxPage: React.FC = () => {
                 </select>
                 <button
                   type="button"
+                  onClick={() => selectedOrder && setPreviewInvoiceOrder(selectedOrder)}
+                  disabled={!selectedOrder}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#18181B] hover:bg-[#27272A] px-3.5 py-2 text-xs font-semibold text-white transition-colors"
+                >
+                  <Printer className="h-3.5 w-3.5" />
+                  Preview eTIMS Tax Invoice
+                </button>
+                <button
+                  type="button"
                   onClick={exportEtimsJson}
                   disabled={!etims}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#18181B] hover:bg-[#27272A] px-3.5 py-2 text-xs font-semibold text-white"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E1D8] bg-white hover:bg-[#EFECE6] px-3.5 py-2 text-xs font-semibold text-[#18181B] transition-colors"
                 >
                   <Download className="h-3.5 w-3.5" />
                   Download JSON
@@ -406,14 +442,18 @@ export const LedgerTaxPage: React.FC = () => {
               <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E5E1D8] pb-4">
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64615B]">
-                    Zawira Payments Ltd (Nairobi, Kenya)
+                    Zawira Payments Ltd (Nairobi, Kenya) · Seller KRA PIN: P052398411Z
                   </p>
                   <p className="font-mono text-lg font-bold text-[#18181B] mt-0.5">
                     {etims.cuInvoiceNumber}
                   </p>
                   <p className="text-xs text-[#64615B] mt-0.5">
-                    Order Ref: <strong className="font-mono text-[#18181B]">{selectedOrder.orderRef}</strong>{' '}
-                    · Proforma: <strong className="font-mono text-[#18181B]">{selectedOrder.invoiceNumber}</strong>
+                    Order Ref:{' '}
+                    <strong className="font-mono text-[#18181B]">{selectedOrder.orderRef}</strong>{' '}
+                    · Proforma:{' '}
+                    <strong className="font-mono text-[#18181B]">
+                      {selectedOrder.invoiceNumber}
+                    </strong>
                   </p>
                 </div>
                 <div className="text-right text-xs">
@@ -478,6 +518,13 @@ export const LedgerTaxPage: React.FC = () => {
           )}
         </div>
       )}
+
+      <KraEtimsInvoiceModal
+        order={previewInvoiceOrder}
+        buyerLegalName={currentBusiness.legalName}
+        buyerKraPin={currentBusiness.taxId}
+        onClose={() => setPreviewInvoiceOrder(null)}
+      />
     </div>
   );
 };

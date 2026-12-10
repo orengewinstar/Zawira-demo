@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
+  ArrowLeft,
   ArrowRight,
   Ban,
   Check,
@@ -15,6 +16,8 @@ import {
   Wallet,
 } from 'lucide-react';
 import { REFERENCE_FX } from '@/config/constants';
+import { CashOutDrawer } from '@/components/shared/CashOutDrawer';
+import { formatKes, formatUsd } from '@/components/shared/StatusBadge';
 import { useZawiraStore } from '@/store/useZawiraStore';
 import type {
   PartnerTrustBank,
@@ -58,6 +61,7 @@ export function FundWalletPage() {
   const [phase, setPhase] = useState<PipelinePhase>('IDLE');
   const [lastRecord, setLastRecord] = useState<WalletTopUpRecord | null>(null);
   const [inlineError, setInlineError] = useState<string | null>(null);
+  const [cashOutOpen, setCashOutOpen] = useState(false);
 
   if (!currentBusiness) return null;
 
@@ -183,321 +187,273 @@ export function FundWalletPage() {
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#64615B]">
+          <Link
+            to="/app/dashboard"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#57534E] hover:text-[#18181B]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back to Command Center
+          </Link>
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#57534E] mt-2">
             1st-Name Corporate Treasury Funding
           </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#18181B]">
+          <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-[#18181B]">
             Add Funds to Zawira Wallet
           </h1>
-          <p className="mt-1 text-sm text-[#64615B]">
+          <p className="mt-1 text-sm text-[#44403C]">
             Wire KES via your segregated corporate vIBAN and receive 1:1 USD digital dollars at{' '}
             <strong className="text-[#18181B]">0.00% deposit fee</strong>.
           </p>
         </div>
-        <Link
-          to="/app/dashboard"
-          className="text-xs font-medium text-[#64615B] hover:text-[#18181B] transition-colors"
-        >
-          ← Back to Command Center
-        </Link>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="rounded-xl border border-[#E7E5DF] bg-white px-4 py-2 text-right">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#57534E]">
+              Live Wallet Balance
+            </p>
+            <p className="font-sans tabular-nums text-base font-bold text-[#18181B]">
+              {formatUsd(currentBusiness.walletBalanceUsd)}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setCashOutOpen(true)}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-medium bg-white hover:bg-[#EFECE6] text-[#18181B] border border-[#D6D3CB] transition-colors"
+          >
+            <Landmark className="h-3.5 w-3.5 text-[#0F5132]" />
+            Withdraw / Cash Out
+          </button>
+        </div>
       </div>
 
-      {/* Main 2-Column Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* LEFT COLUMN: 1st-Name vIBAN Instructions & Funding Simulator */}
-        <section className="lg:col-span-7 zawira-card p-6 space-y-6">
-          {/* Partner Bank Selector */}
-          <div className="space-y-2">
-            <label className="text-xs font-semibold uppercase tracking-wider text-[#64615B]">
-              1. Select Segregated Trust Partner Bank
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              {KE_PARTNER_BANKS.map((bank) => (
-                <button
-                  key={bank}
-                  type="button"
-                  onClick={() => setSelectedBank(bank)}
-                  className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all text-left ${
-                    selectedBank === bank
-                      ? 'bg-[#18181B] border-[#18181B] text-white'
-                      : 'bg-[#FAF9F6] border-[#E5E1D8] text-[#64615B] hover:text-[#18181B] hover:border-[#18181B]'
-                  }`}
-                >
-                  <Landmark className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">{bank.replace(' Bank Kenya', '')}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* 1st-Name Corporate vIBAN Card */}
-          <div className="rounded-xl border border-[#E7E5DF] bg-[#F7F5F0] p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-[#18181B]">
-                1st-Name Corporate Trust Instructions ({selectedBank})
-              </span>
-              <span className="rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-0.5 text-[10px] font-semibold text-[#0F5132]">
-                0.00% Deposit Fee · Never Pooled
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div className="rounded-lg bg-white border border-[#E7E5DF] p-3">
-                <p className="text-[11px] text-[#64615B]">Beneficiary Account Name</p>
-                <p className="mt-0.5 font-semibold text-[#18181B] truncate">
-                  {currentBusiness.legalName}
-                </p>
-              </div>
-              <div className="rounded-lg bg-white border border-[#E7E5DF] p-3 flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-[11px] text-[#64615B]">Dedicated Corporate vIBAN</p>
-                  <p className="mt-0.5 font-mono font-bold text-[#18181B] truncate">
-                    {currentBusiness.viban}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleCopy('viban', currentBusiness.viban)}
-                  className="p-1.5 rounded-lg border border-[#E5E1D8] hover:border-[#18181B] text-[#64615B] hover:text-[#18181B] shrink-0"
-                  title="Copy vIBAN"
-                >
-                  {copiedField === 'viban' ? (
-                    <Check className="h-3.5 w-3.5 text-[#0F5132]" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" />
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Rail Tabs */}
-          <div className="space-y-2">
-            <label className="text-xs font-semibold uppercase tracking-wider text-[#64615B]">
-              2. Payment Rail
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setRail('RTGS_PESALINK');
-                  setInlineError(null);
-                }}
-                className={`p-3.5 rounded-xl border text-left transition-all ${
-                  rail === 'RTGS_PESALINK'
-                    ? 'bg-white border-[#18181B] shadow-[0_1px_2px_rgba(24,24,27,0.06)]'
-                    : 'bg-[#FAF9F6] border-[#E5E1D8] hover:border-[#18181B]'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#18181B]">
-                    <Landmark className="h-3.5 w-3.5 text-[#0F5132]" />
-                    Corporate RTGS / PesaLink
-                  </span>
-                  <span className="text-[10px] font-semibold text-[#0F5132]">Unlimited</span>
-                </div>
-                <p className="mt-1 text-[11px] text-[#64615B]">
-                  Built for $10,000–$500,000+ trade invoices. Same-day clearing.
-                </p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setRail('MPESA_DARAJA')}
-                className={`p-3.5 rounded-xl border text-left transition-all ${
-                  rail === 'MPESA_DARAJA'
-                    ? 'bg-white border-[#18181B] shadow-[0_1px_2px_rgba(24,24,27,0.06)]'
-                    : 'bg-[#FAF9F6] border-[#E5E1D8] hover:border-[#18181B]'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#18181B]">
-                    <Smartphone className="h-3.5 w-3.5 text-[#B45309]" />
-                    M-Pesa Daraja 3.0
-                  </span>
-                  <span className="font-mono text-[10px] font-semibold text-[#B45309]">
-                    &le; KES 250k/tx
-                  </span>
-                </div>
-                <p className="mt-1 text-[11px] text-[#64615B]">
-                  Strictly capped at KES 250k/tx (KES 500k/day) for ancillary fees only.
-                </p>
-              </button>
-            </div>
-          </div>
-
-          {/* Deposit Amount + Presets */}
-          <div className="space-y-2.5">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold uppercase tracking-wider text-[#64615B]">
-                3. Deposit Amount (USD Equivalent)
+        {/* Left Column: 1st-Name vIBAN Instructions & Deposit Controls */}
+        <div className="lg:col-span-7 space-y-5">
+          <div className="zawira-card p-6 space-y-5">
+            {/* Partner Bank Selector */}
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-[#18181B]">
+                Select 1st-Name Kenyan Corporate Trust Bank
               </label>
-              <span className="font-mono-num text-xs text-[#64615B]">
-                KES {amountKes.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{' '}
-                <span className="text-[11px]">@ {REFERENCE_FX.KES_PER_USD}</span>
-              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {KE_PARTNER_BANKS.map((bank) => (
+                  <button
+                    key={bank}
+                    type="button"
+                    onClick={() => setSelectedBank(bank)}
+                    className={`px-3 py-2.5 rounded-xl border text-xs font-semibold text-left transition-colors ${
+                      selectedBank === bank
+                        ? 'bg-[#18181B] border-[#18181B] text-white'
+                        : 'bg-[#FAF9F6] border-[#E5E1D8] text-[#18181B] hover:border-[#18181B]'
+                    }`}
+                  >
+                    {bank}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 font-mono-num text-lg font-bold text-[#64615B]">
-                $
-              </span>
-              <input
-                type="text"
-                inputMode="numeric"
-                value={rawAmount}
-                onChange={(e) => handleAmountChange(e.target.value)}
-                className="w-full rounded-xl border border-[#E5E1D8] bg-[#FAF9F6] pl-9 pr-20 py-3 font-mono-num text-xl font-bold text-[#18181B] focus:border-[#18181B] focus:bg-white focus:outline-none"
-              />
-              <span className="absolute right-4 top-1/2 -translate-y-1/2 font-mono text-xs font-semibold text-[#64615B]">
-                USD
-              </span>
+            {/* Dedicated 1st-Name Corporate vIBAN Card */}
+            <div className="rounded-xl border border-[#E7E5DF] bg-[#F7F5F0] p-4 space-y-2.5 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-[#18181B]">
+                  Segregated 1st-Name Trust Instructions
+                </span>
+                <span className="rounded-full bg-[#ECFDF5] border border-[#A7F3D0] px-2 py-0.5 text-[10px] font-semibold text-[#0F5132]">
+                  0.00% Deposit Fee
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {[
+                  { label: 'Beneficiary Account Name', value: `${currentBusiness.legalName} — Trust`, mono: false },
+                  { label: '1st-Name Corporate vIBAN', value: currentBusiness.viban, mono: true },
+                  { label: 'Zawira Payment Reference', value: currentBusiness.zawiraId, mono: true },
+                  { label: 'Settlement Partner Bank', value: selectedBank, mono: false },
+                ].map((row) => (
+                  <div
+                    key={row.label}
+                    className="rounded-lg bg-white border border-[#E5E1D8] px-3 py-2 flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-[10px] text-[#57534E]">{row.label}</p>
+                      <p
+                        className={`text-xs font-semibold text-[#18181B] truncate ${
+                          row.mono ? 'font-mono' : 'font-sans'
+                        }`}
+                      >
+                        {row.value}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(row.label, row.value)}
+                      className="p-1 rounded hover:bg-[#F7F5F0] text-[#57534E]"
+                    >
+                      {copiedField === row.label ? (
+                        <Check className="h-3.5 w-3.5 text-[#0F5132]" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              {[
-                { label: '$1,000 (Daraja OK)', val: '1,000' },
-                { label: '+$10,000', val: '10,000' },
-                { label: '+$50,000', val: '50,000' },
-                { label: '+$100,000', val: '100,000' },
-              ].map((preset) => (
-                <button
-                  key={preset.label}
-                  type="button"
-                  onClick={() => setRawAmount(preset.val)}
-                  className="px-3 py-1.5 rounded-lg border border-[#E5E1D8] bg-white text-xs font-mono-num font-medium text-[#18181B] hover:border-[#18181B] transition-colors"
-                >
-                  {preset.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Inline Daraja Cap Warning */}
-          {darajaExceeded && (
-            <div className="rounded-xl border border-[#FECDD3] bg-[#FFF1F2] p-4 flex items-start justify-between gap-3">
-              <div className="flex items-start gap-2.5 text-xs text-[#BE123C]">
-                <Ban className="h-4 w-4 shrink-0 mt-0.5" />
-                <div>
-                  <p className="font-semibold">
-                    M-Pesa Daraja 3.0 Hard Limit Exceeded (KES 250,000/tx Cap)
-                  </p>
-                  <p className="mt-0.5 leading-relaxed">
-                    KES {amountKes.toLocaleString()} exceeds Safaricom&apos;s Daraja 3.0 single
-                    transaction cap. Trade principals must use Corporate RTGS / PesaLink.
-                  </p>
+            {/* Rail Selector & Amount */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-[#18181B]">Deposit Rail</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRail('RTGS_PESALINK');
+                      setInlineError(null);
+                    }}
+                    className={`p-2.5 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+                      rail === 'RTGS_PESALINK'
+                        ? 'bg-[#18181B] border-[#18181B] text-white'
+                        : 'bg-[#FAF9F6] border-[#E5E1D8] text-[#18181B]'
+                    }`}
+                  >
+                    <Landmark className="h-3.5 w-3.5" />
+                    RTGS / PesaLink
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRail('MPESA_DARAJA');
+                      setInlineError(null);
+                    }}
+                    className={`p-2.5 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+                      rail === 'MPESA_DARAJA'
+                        ? 'bg-[#18181B] border-[#18181B] text-white'
+                        : 'bg-[#FAF9F6] border-[#E5E1D8] text-[#18181B]'
+                    }`}
+                  >
+                    <Smartphone className="h-3.5 w-3.5" />
+                    M-Pesa Daraja
+                  </button>
                 </div>
               </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-semibold text-[#18181B]">Deposit Amount (USD)</label>
+                  <span className="font-sans tabular-nums text-[11px] text-[#57534E]">
+                    {formatKes(amountKes)}
+                  </span>
+                </div>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={rawAmount}
+                  onChange={(e) => handleAmountChange(e.target.value)}
+                  className="w-full rounded-xl border border-[#E5E1D8] bg-[#FAF9F6] px-3.5 py-2 text-base font-sans tabular-nums font-bold text-[#18181B] focus:outline-none focus:bg-white focus:border-[#18181B]"
+                />
+              </div>
+            </div>
+
+            {/* Daraja Hard Cap Inline Block */}
+            {darajaExceeded && (
+              <div className="rounded-xl bg-[#FFF1F2] border border-[#FECDD3] p-3.5 text-xs text-[#BE123C] flex items-start gap-2">
+                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                <span>
+                  <strong>Safaricom M-Pesa Daraja 3.0 Cap Blocked:</strong> {formatKes(amountKes)}{' '}
+                  exceeds the KES 250,000/tx statutory ancillary cap. Switch to{' '}
+                  <strong>Corporate RTGS / PesaLink</strong> for trade principal.
+                </span>
+              </div>
+            )}
+
+            {inlineError && !darajaExceeded && (
+              <div className="rounded-xl bg-[#FFF1F2] border border-[#FECDD3] p-3.5 text-xs text-[#BE123C] flex items-start gap-2">
+                <Ban className="h-4 w-4 shrink-0 mt-0.5" />
+                <span>{inlineError}</span>
+              </div>
+            )}
+
+            {/* Action Buttons */}
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
               <button
                 type="button"
-                onClick={() => setRail('RTGS_PESALINK')}
-                className="shrink-0 rounded-lg bg-[#18181B] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#27272A]"
+                disabled={isRunning || darajaExceeded || amountUsd <= 0}
+                onClick={() => runDeposit(false)}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#18181B] hover:bg-[#27272A] disabled:opacity-45 text-white text-xs font-medium transition-colors"
               >
-                Switch to RTGS
-              </button>
-            </div>
-          )}
-
-          {inlineError && !darajaExceeded && (
-            <div className="rounded-xl border border-[#FECDD3] bg-[#FFF1F2] px-4 py-3 text-xs font-medium text-[#BE123C] flex items-start gap-2">
-              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-              <span>{inlineError}</span>
-            </div>
-          )}
-
-          {/* Primary Deposit CTA + Subtle TRM Flagged Sender Test */}
-          <div className="space-y-3 pt-1">
-            <button
-              type="button"
-              disabled={isRunning || darajaExceeded || amountUsd <= 0}
-              onClick={() => runDeposit(false)}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#18181B] hover:bg-[#27272A] disabled:opacity-45 disabled:cursor-not-allowed px-5 py-3.5 text-sm font-semibold text-white transition-colors"
-            >
-              {isRunning ? (
-                <>
+                {isRunning ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Clearing Corporate Wire &amp; Minting 1:1...
-                </>
-              ) : (
-                <>
-                  Simulate Bank Wire &amp; Credit Test USDC
-                  <ArrowRight className="h-4 w-4" />
-                </>
-              )}
-            </button>
+                ) : (
+                  <Wallet className="h-4 w-4" />
+                )}
+                Simulate Verified 1st-Name Wire (+{formatUsd(amountUsd)})
+              </button>
 
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-[#64615B]">
-                Instant 1:1 credit · Balanced DR 1010 / CR 2015 ledger entry
-              </span>
               <button
                 type="button"
                 disabled={isRunning || darajaExceeded || amountUsd <= 0}
                 onClick={() => runDeposit(true)}
-                className="font-medium text-[#B45309] hover:text-[#BE123C] underline underline-offset-4 disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#FFF1F2] hover:bg-[#FFE4E6] text-[#BE123C] border border-[#FECDD3] text-xs font-semibold transition-colors"
               >
-                Test Flagged Sender (TRM Labs Block)
+                <Ban className="h-3.5 w-3.5" />
+                Test TRM Labs Flagged Wire (Risk 94/100)
               </button>
             </div>
           </div>
-        </section>
 
-        {/* RIGHT COLUMN: Live Balance Card + 4-Step Animated Minting Pipeline */}
+          {/* Recent Deposits Table */}
+          {myTopUps.length > 0 && (
+            <div className="zawira-card overflow-hidden">
+              <div className="px-6 py-4 border-b border-[#E7E5DF]">
+                <h2 className="font-display text-sm font-semibold text-[#18181B]">
+                  Recent 1st-Name Trust Deposits ({myTopUps.length})
+                </h2>
+              </div>
+              <div className="divide-y divide-[#E7E5DF]">
+                {myTopUps.slice(0, 6).map((t) => (
+                  <div
+                    key={t.id}
+                    className="px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+                  >
+                    <div>
+                      <span className="font-mono font-semibold text-[#18181B] mr-2">{t.id}</span>
+                      <span className="text-[#57534E]">{t.bankName}</span>
+                    </div>
+                    <div className="flex items-center gap-3 font-sans tabular-nums">
+                      <span className="font-semibold text-[#18181B]">
+                        {formatUsd(t.amountUsd)}
+                      </span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold border ${
+                          t.status === 'CREDITED'
+                            ? 'bg-[#ECFDF5] text-[#0F5132] border-[#A7F3D0]'
+                            : 'bg-[#FFF1F2] text-[#BE123C] border-[#FECDD3]'
+                        }`}
+                      >
+                        {t.status === 'CREDITED'
+                          ? `Credited · Risk ${t.trmRiskScore}/100`
+                          : `Blocked · Risk ${t.trmRiskScore}/100`}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Right Column: Animated 4-Step Minting & Compliance Pipeline */}
         <aside className="lg:col-span-5 space-y-5">
-          {/* Live Digital Dollar Balance Card */}
           <div className="zawira-card p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#64615B]">
-                <Wallet className="h-3.5 w-3.5 text-[#18181B]" />
-                Available Zawira Wallet
-              </span>
-              <span className="rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-0.5 text-[10px] font-semibold text-[#0F5132]">
-                1:1 USD · 0.00% Fee
-              </span>
-            </div>
-
-            <div>
-              <p className="font-mono-num text-3xl font-extrabold tracking-tight text-[#18181B]">
-                $
-                {currentBusiness.walletBalanceUsd.toLocaleString('en-US', {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                })}
-              </p>
-              <p className="mt-1 font-mono-num text-xs text-[#64615B]">
-                ≈ KES{' '}
-                {(currentBusiness.walletBalanceUsd * REFERENCE_FX.KES_PER_USD).toLocaleString(
-                  'en-US',
-                  { maximumFractionDigits: 0 }
-                )}{' '}
-                · Backed 1:1 by MockSettlementUSDC
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => navigate('/app/orders/new?rail=ZAWIRA_BALANCE')}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#18181B] hover:bg-[#27272A] px-4 py-2.5 text-xs font-semibold text-white transition-colors"
-            >
-              Send Money / Create Order
-              <ArrowRight className="h-3.5 w-3.5" />
-            </button>
-          </div>
-
-          {/* Animated 4-Step Minting Pipeline */}
-          <div className="zawira-card p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-[#18181B]">
-                4-Step Compliance &amp; Minting Pipeline
+              <h2 className="font-display text-sm font-semibold text-[#18181B]">
+                1:1 Custody &amp; Minting Pipeline
               </h2>
-              <span className="text-[11px] font-mono text-[#64615B]">
-                {phase === 'IDLE'
-                  ? 'Ready'
-                  : phase === 'DONE'
-                    ? 'Credited 1:1'
-                    : phase === 'BLOCKED'
-                      ? 'TRM Blocked'
-                      : 'Processing...'}
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0F5132]">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                Zero-Custody Concierge
               </span>
             </div>
 
@@ -508,108 +464,73 @@ export function FundWalletPage() {
                 return (
                   <li
                     key={step.id}
-                    className={`rounded-xl border p-3.5 transition-all ${
+                    className={`rounded-xl border p-3.5 text-xs transition-all ${
                       step.failed
-                        ? 'border-[#FECDD3] bg-[#FFF1F2]'
+                        ? 'bg-[#FFF1F2] border-[#FECDD3]'
                         : isDone
-                          ? 'border-[#A7F3D0] bg-[#ECFDF5]/60'
+                          ? 'bg-[#ECFDF5]/60 border-[#A7F3D0]'
                           : isActive
-                            ? 'border-[#18181B] bg-white shadow-sm'
-                            : 'border-[#E7E5DF] bg-[#FAF9F6]'
+                            ? 'bg-white border-[#18181B] shadow-xs'
+                            : 'bg-[#FAF9F6] border-[#EFECE6]'
                     }`}
                   >
-                    <div className="flex items-start gap-3">
-                      <div className="mt-0.5 shrink-0">
-                        {step.failed ? (
-                          <Ban className="h-4 w-4 text-[#BE123C]" />
-                        ) : isDone ? (
-                          <CheckCircle2 className="h-4 w-4 text-[#0F5132]" />
-                        ) : isActive ? (
-                          <Loader2 className="h-4 w-4 animate-spin text-[#18181B]" />
-                        ) : (
-                          <span className="flex h-4 w-4 items-center justify-center rounded-full border border-[#D4CFC4] text-[10px] font-mono font-semibold text-[#64615B]">
-                            {step.id}
-                          </span>
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p
-                          className={`text-xs font-semibold ${
-                            step.failed ? 'text-[#BE123C]' : 'text-[#18181B]'
-                          }`}
-                        >
-                          {step.title}
-                        </p>
-                        <p
-                          className={`mt-0.5 text-[11px] leading-snug ${
-                            step.failed ? 'text-[#BE123C]' : 'text-[#64615B]'
-                          }`}
-                        >
-                          {step.detail}
-                        </p>
-                      </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-[#18181B]">
+                        {step.id}. {step.title}
+                      </span>
+                      {step.failed ? (
+                        <Ban className="h-4 w-4 text-[#BE123C]" />
+                      ) : isDone ? (
+                        <CheckCircle2 className="h-4 w-4 text-[#0F5132]" />
+                      ) : isActive ? (
+                        <Loader2 className="h-4 w-4 animate-spin text-[#18181B]" />
+                      ) : null}
                     </div>
+                    <p
+                      className={`text-[11px] mt-1 ${
+                        step.failed ? 'text-[#BE123C] font-medium' : 'text-[#57534E]'
+                      }`}
+                    >
+                      {step.detail}
+                    </p>
                   </li>
                 );
               })}
             </ol>
 
-            {lastRecord?.txHash && (
-              <div className="rounded-xl border border-[#E7E5DF] bg-[#F7F5F0] px-3.5 py-2.5 flex items-center justify-between gap-2 text-[11px]">
-                <span className="inline-flex items-center gap-1.5 text-[#0F5132] font-medium">
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  Audit Hash ({lastRecord.id})
-                </span>
-                <a
-                  href={`${ARCSCAN_TX_BASE}${lastRecord.txHash}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 font-mono text-[#18181B] hover:underline"
-                >
-                  {lastRecord.txHash.slice(0, 10)}...{lastRecord.txHash.slice(-6)}
-                  <ExternalLink className="h-3 w-3" />
-                </a>
+            {phase === 'DONE' && lastRecord && (
+              <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] p-4 space-y-2.5 text-xs text-[#0F5132]">
+                <p className="font-bold">
+                  +{formatUsd(lastRecord.amountUsd)} Credited to {currentBusiness.legalName}
+                </p>
+                {lastRecord.txHash && (
+                  <a
+                    href={`${ARCSCAN_TX_BASE}${lastRecord.txHash}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 font-mono text-[11px] underline"
+                  >
+                    ArcScan Mint Tx: {lastRecord.txHash.slice(0, 12)}...
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                )}
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    onClick={() => navigate('/app/orders/new')}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#18181B] text-white text-xs font-medium hover:bg-[#27272A]"
+                  >
+                    Send / Create Trade Order
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
             )}
           </div>
-
-          {/* Recent Deposits Log */}
-          {myTopUps.length > 0 && (
-            <div className="zawira-card p-5 space-y-3">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64615B]">
-                Recent Deposits ({myTopUps.length})
-              </h3>
-              <div className="space-y-2">
-                {myTopUps.slice(0, 4).map((rec) => (
-                  <div
-                    key={rec.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-[#EFECE6] bg-[#FAF9F6] px-3 py-2 text-xs"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-mono font-semibold text-[#18181B]">{rec.id}</p>
-                      <p className="text-[11px] text-[#64615B] truncate">
-                        {rec.bankName} · TRM {rec.trmRiskScore}/100
-                      </p>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <p className="font-mono-num font-bold text-[#18181B]">
-                        ${rec.amountUsd.toLocaleString()}
-                      </p>
-                      <span
-                        className={`text-[10px] font-semibold ${
-                          rec.status === 'CREDITED' ? 'text-[#0F5132]' : 'text-[#BE123C]'
-                        }`}
-                      >
-                        {rec.status === 'CREDITED' ? 'Credited 1:1' : 'Blocked TRM'}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </aside>
       </div>
+
+      <CashOutDrawer open={cashOutOpen} onClose={() => setCashOutOpen(false)} />
     </div>
   );
 }

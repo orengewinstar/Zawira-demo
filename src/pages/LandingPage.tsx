@@ -12,7 +12,9 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { BrandLogo } from '@/components/layout/BrandLogo';
+import { CorridorParallaxBackdrop } from '@/components/landing/CorridorParallaxBackdrop';
 import { CorridorQuoteWidget } from '@/components/landing/CorridorQuoteWidget';
+import { RequestCallModal } from '@/components/landing/RequestCallModal';
 import { CONTRACT_ADDRESSES, getExplorerAddressUrl } from '@/config/contracts';
 import { useZawiraStore } from '@/store/useZawiraStore';
 
@@ -191,6 +193,8 @@ export const LandingPage: React.FC = () => {
   const authSession = useZawiraStore((s) => s.authSession);
   const setSupplierLanguage = useZawiraStore((s) => s.setSupplierLanguage);
   const [activeTab, setActiveTab] = useState<PrimitiveId>('trust');
+  const [callModalOpen, setCallModalOpen] = useState(false);
+
   const current = PRIMITIVES.find((p) => p.id === activeTab) ?? PRIMITIVES[0];
 
   const primaryPortalRoute =
@@ -205,7 +209,7 @@ export const LandingPage: React.FC = () => {
       ? 'Open Admin Console'
       : authSession?.kind === 'BUSINESS'
         ? 'Go to Dashboard'
-        : 'Open Corporate Account';
+        : 'Open Account';
 
   const openSupplierLink = () => {
     setSupplierLanguage('zh');
@@ -213,387 +217,430 @@ export const LandingPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F5F0] text-[#18181B]">
-      {/* 1. Clean Sticky Institutional Header */}
-      <header className="sticky top-0 z-40 border-b border-[#E5E1D8] bg-[#F7F5F0]/90 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-6">
-          <BrandLogo />
+    <div className="relative min-h-screen text-[#18181B]">
+      {/* Full-Page Scroll-Reactive Maritime & Meridian Backdrop (z-0) */}
+      <CorridorParallaxBackdrop />
 
-          <nav className="hidden md:flex items-center gap-8 text-[13px] font-medium text-[#64615B]">
-            <a href="#solutions" className="hover:text-[#18181B] transition-colors">
-              Solutions
-            </a>
-            <a href="#corridors" className="hover:text-[#18181B] transition-colors">
-              Corridors
-            </a>
-            <a href="#compliance" className="hover:text-[#18181B] transition-colors">
-              Safeguarding
-            </a>
-          </nav>
+      {/* Foreground Content Layer (z-10 above backdrop) */}
+      <div className="relative z-10">
+        {/* 1. Clean Sticky Institutional Header */}
+        <header className="sticky top-0 z-40 border-b border-[#E5E1D8]/90 bg-[#F7F5F0]/88 backdrop-blur-md">
+          <div className="max-w-7xl mx-auto px-6 h-15 py-2.5 flex items-center justify-between gap-6">
+            <BrandLogo />
 
-          <div className="flex items-center gap-3">
-            {authSession ? (
-              <Link
-                to={primaryPortalRoute}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-[#18181B] hover:bg-[#27272A] text-white transition-colors"
-              >
-                {primaryPortalLabel}
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            ) : (
-              <>
+            <nav className="hidden md:flex items-center gap-8 text-[13.5px] font-medium text-[#57534E]">
+              <a href="#solutions" className="hover:text-[#18181B] transition-colors">
+                Solutions
+              </a>
+              <a href="#corridors" className="hover:text-[#18181B] transition-colors">
+                Corridors
+              </a>
+              <a href="#compliance" className="hover:text-[#18181B] transition-colors">
+                Safeguarding
+              </a>
+            </nav>
+
+            {/* 3 Balanced Orbital/Tazapay Pill Controls */}
+            <div className="flex items-center gap-2.5 sm:gap-3">
+              {!authSession && (
                 <Link
                   to="/login"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium text-[#18181B] bg-white hover:bg-[#EFECE6] border border-[#E5E1D8] transition-colors"
+                  className="px-3 py-1.5 text-[13.5px] font-medium text-[#44403C] hover:text-[#18181B] transition-colors"
                 >
                   Sign In
                 </Link>
-                <Link
-                  to="/signup"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-[#18181B] hover:bg-[#27272A] text-white transition-colors"
-                >
-                  Open Corporate Account
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </>
-            )}
+              )}
+
+              <button
+                type="button"
+                onClick={() => setCallModalOpen(true)}
+                className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[#D6D3CB] bg-white/95 hover:bg-white text-[13px] font-medium text-[#18181B] transition-colors"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-[#0F5132]" />
+                <span>Request a Call</span>
+              </button>
+
+              <Link
+                to={primaryPortalRoute}
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#18181B] hover:bg-[#27272A] text-white text-[13px] font-medium transition-colors"
+              >
+                <span>{primaryPortalLabel}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
 
-      {/* 2. Warm Blended Editorial Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-[#FBF9F5] via-[#F4EFE6] to-[#EDE5D8]">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-[0.14] mix-blend-multiply"
-          style={{
-            backgroundImage:
-              "url('https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=2000&q=80')",
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-b from-transparent via-[#F7F5F0]/75 to-[#F7F5F0]"
-        />
+        {/* 2. Orbital-Style Editorial Hero Section (12-Col Split: 7 Copy / 5 Calculator) */}
+        <section className="relative">
+          <div className="max-w-7xl mx-auto px-6 pt-6 pb-14 lg:pt-8 lg:pb-16">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start lg:items-center">
+              <div className="lg:col-span-7 space-y-4">
+                <h1 className="font-display font-semibold text-[36px] sm:text-[42px] lg:text-[48px] tracking-[-0.03em] leading-[1.06] text-[#18181B]">
+                  <span className="block">Afro-Asian trade settlement.</span>
+                  <span className="block text-[#57534E] mt-1">
+                    Without the correspondent banking friction.
+                  </span>
+                </h1>
 
-        <div className="relative max-w-7xl mx-auto px-6 pt-16 pb-24 lg:pt-24 lg:pb-28">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            <div className="lg:col-span-6 space-y-6">
-              <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-[#18181B] leading-[1.08]">
-                Programmable B2B Trade Escrow &amp; Settlement for Africa ↔ Asia
-              </h1>
+                <p className="font-sans font-normal text-[15px] leading-[1.6] text-[#44403C] max-w-xl">
+                  Fund, lock, verify, and settle cross-border commercial invoices between Africa,
+                  China, and the UAE in local fiat and regulated digital dollars.* One connected
+                  platform bringing together the programmable escrow, multi-OTC liquidity, and
+                  compliance infrastructure your business needs to replace legacy SWIFT wires and
+                  paper Letters of Credit.
+                </p>
 
-              <p className="text-base text-[#64615B] leading-relaxed max-w-xl">
-                Replace 4%–8% bank FX spreads, 5-day SWIFT wires, and paper Letters of Credit.
-                Settle verified invoices in China (RMB) and the UAE (AED) at 1.25% protected
-                escrow or 0.90% direct repeat in 15–120 minutes.
-              </p>
+                {/* Corridor Proof Hairline Stat Strip */}
+                <div className="border-y border-[#E5E1D8] py-2.5 max-w-xl">
+                  <p className="font-sans tabular-nums text-[12.5px] font-medium text-[#18181B] leading-relaxed">
+                    Settle verified supplier invoices in onshore RMB and AED —{' '}
+                    <span className="text-[#0F5132] font-semibold">1.25% Protected Escrow</span> ·{' '}
+                    <span>0.90% Direct Repeat</span> · <span>15–120 Min Settlement.</span>
+                  </p>
+                </div>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <Link
-                  to={primaryPortalRoute}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#18181B] hover:bg-[#27272A] text-white font-semibold text-sm transition-colors"
-                >
-                  {primaryPortalLabel}
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-                <button
-                  type="button"
-                  onClick={openSupplierLink}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white hover:bg-[#EFECE6] text-[#18181B] border border-[#E5E1D8] font-semibold text-sm transition-colors"
-                >
-                  <Globe className="h-4 w-4 text-[#0F5132]" />
-                  View Supplier Trust Link
-                </button>
+                {/* Hero CTAs */}
+                <div className="flex flex-wrap items-center gap-3">
+                  <Link
+                    to={primaryPortalRoute}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#18181B] hover:bg-[#27272A] text-white font-medium text-[13.5px] transition-colors"
+                  >
+                    <span>
+                      {authSession ? primaryPortalLabel : 'Open Corporate Account'}
+                    </span>
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={openSupplierLink}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/95 hover:bg-white text-[#18181B] border border-[#D6D3CB] font-medium text-[13.5px] transition-colors"
+                  >
+                    <Globe className="h-4 w-4 text-[#0F5132]" />
+                    View Supplier Trust Link
+                  </button>
+                </div>
+
+                {/* Access Channels Line */}
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#57534E]">
+                  <span className="font-semibold text-[#18181B]">Access it your way:</span>
+                  <span>Corporate Web Portal</span>
+                  <span className="text-[#D6D3CB]">·</span>
+                  <span>Clearing-Agent API</span>
+                  <span className="text-[#D6D3CB]">·</span>
+                  <span>Dedicated OTC Desk</span>
+                </div>
+
+                {/* Regulatory Footnote */}
+                <p className="text-[11.5px] text-stone-500 leading-relaxed max-w-xl">
+                  *Fiat collection and safeguarding are executed through licensed Tier-1 commercial
+                  bank trust accounts and regulated Payment Service Providers (PSPs) in accordance
+                  with local client-asset segregation mandates. Services and supported corridors
+                  vary by jurisdiction and KYB verification tier.
+                </p>
+              </div>
+
+              <div className="lg:col-span-5">
+                <CorridorQuoteWidget />
               </div>
             </div>
-
-            <div className="lg:col-span-6">
-              <CorridorQuoteWidget />
-            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* 3. Institutional Proof & Metrics Strip */}
-      <section className="max-w-7xl mx-auto px-6 py-10">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {[
-            {
-              value: '1st-Name Accounts',
-              sub: 'Segregated NCBA / Equity / Family / KCB / Stanbic — Never Pooled',
-            },
-            {
-              value: '15–120 Min Payout',
-              sub: 'Onshore RMB & AED via HK SFC, SG MAS & Dubai VARA',
-            },
-            {
-              value: '12-State Escrow',
-              sub: 'Deterministic smart escrow with physical SHA-256 verification',
-            },
-            {
-              value: '$0 Client Yield',
-              sub: 'Phase 1 Kenya VASP no-encumbrance fence · 100% ring-fenced',
-            },
-          ].map((kpi) => (
-            <div key={kpi.value} className="zawira-card p-5 space-y-1.5">
-              <p className="font-mono-num text-base font-bold text-[#18181B]">{kpi.value}</p>
-              <p className="text-xs text-[#64615B] leading-relaxed">{kpi.sub}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* 4. "One Platform, Five Institutional Primitives" */}
-      <section id="solutions" className="max-w-7xl mx-auto px-6 py-16 space-y-8">
-        <div className="max-w-2xl space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#0F5132]">
-            Institutional Architecture
-          </p>
-          <h2 className="text-3xl font-extrabold tracking-tight text-[#18181B]">
-            One Platform, Five Institutional Primitives
-          </h2>
-          <p className="text-sm text-[#64615B]">
-            Strictly B2B corporate trade infrastructure — zero consumer P2P apps, virtual cards, or
-            retail USSD.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-4 space-y-2">
-            {PRIMITIVES.map((p, idx) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => setActiveTab(p.id)}
-                className={`w-full text-left px-4 py-3.5 rounded-xl border transition-all flex items-center justify-between ${
-                  activeTab === p.id
-                    ? 'bg-white border-[#18181B] text-[#18181B] shadow-[0_1px_3px_rgba(24,24,27,0.06)]'
-                    : 'bg-[#EFECE6]/70 border-transparent text-[#64615B] hover:text-[#18181B] hover:bg-[#EFECE6]'
-                }`}
-              >
-                <span className="text-xs font-semibold">
-                  <span className="font-mono-num text-[#64615B] mr-2">0{idx + 1}</span>
-                  {p.label}
-                </span>
-                <ArrowRight className="h-3.5 w-3.5 shrink-0" />
-              </button>
+        {/* 3. Institutional Proof & Metrics Strip */}
+        <section className="max-w-7xl mx-auto px-6 py-10">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {[
+              {
+                value: '1st-Name Accounts',
+                sub: 'Segregated NCBA / Equity / Family / KCB / Stanbic — Never Pooled',
+              },
+              {
+                value: '15–120 Min Payout',
+                sub: 'Onshore RMB & AED via HK SFC, SG MAS & Dubai VARA',
+              },
+              {
+                value: '12-State Escrow',
+                sub: 'Deterministic smart escrow with physical SHA-256 verification',
+              },
+              {
+                value: '$0 Client Yield',
+                sub: 'Phase 1 Kenya VASP no-encumbrance fence · 100% ring-fenced',
+              },
+            ].map((kpi) => (
+              <div key={kpi.value} className="zawira-card bg-white/95 backdrop-blur-xs p-5 space-y-1.5">
+                <p className="font-display font-semibold tabular-nums text-base text-[#18181B]">
+                  {kpi.value}
+                </p>
+                <p className="text-xs text-[#57534E] leading-relaxed">{kpi.sub}</p>
+              </div>
             ))}
           </div>
+        </section>
 
-          <div className="lg:col-span-8 zawira-card p-8 space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="text-[11px] font-mono-num px-2.5 py-1 rounded-full bg-[#ECFDF5] text-[#0F5132] border border-[#A7F3D0]">
-                {current.badge}
-              </span>
-              <span className="text-xs font-mono-num text-[#64615B]">
-                {current.metricLabel}:{' '}
-                <strong className="text-[#18181B]">{current.metricValue}</strong>
-              </span>
-            </div>
-
-            <div className="space-y-2">
-              <h3 className="text-xl font-bold text-[#18181B]">{current.headline}</h3>
-              <p className="text-sm text-[#64615B] leading-relaxed">{current.summary}</p>
-            </div>
-
-            <ul className="space-y-2.5">
-              {current.bullets.map((b) => (
-                <li key={b} className="flex items-start gap-2.5 text-xs text-[#18181B]">
-                  <CheckCircle2 className="h-4 w-4 text-[#0F5132] shrink-0 mt-0.5" />
-                  <span>{b}</span>
-                </li>
-              ))}
-            </ul>
+        {/* 4. "One Platform, Five Institutional Primitives" */}
+        <section id="solutions" className="max-w-7xl mx-auto px-6 py-14 space-y-8">
+          <div className="max-w-2xl space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-widest text-[#0F5132]">
+              Institutional Architecture
+            </p>
+            <h2 className="font-display text-3xl font-semibold tracking-[-0.025em] text-[#18181B]">
+              One Platform, Five Institutional Primitives
+            </h2>
+            <p className="text-sm text-[#44403C]">
+              Strictly B2B corporate trade infrastructure — zero consumer P2P apps, virtual cards,
+              or retail USSD.
+            </p>
           </div>
-        </div>
-      </section>
 
-      {/* 5. Corridor & Rail Coverage Matrix */}
-      <section id="corridors" className="bg-[#EFECE6]/60 border-y border-[#E5E1D8] py-16">
-        <div className="max-w-7xl mx-auto px-6 space-y-8">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="space-y-1.5">
-              <p className="text-xs font-semibold uppercase tracking-widest text-[#0F5132]">
-                Corridor Coverage
-              </p>
-              <h2 className="text-3xl font-extrabold tracking-tight text-[#18181B]">
-                Afro-Asian Trade Rails Built for $50k+ Invoices
-              </h2>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="lg:col-span-4 space-y-2">
+              {PRIMITIVES.map((p, idx) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => setActiveTab(p.id)}
+                  className={`w-full text-left px-4 py-3.5 rounded-xl border transition-all flex items-center justify-between ${
+                    activeTab === p.id
+                      ? 'bg-white border-[#18181B] text-[#18181B] shadow-xs'
+                      : 'bg-white/75 border-[#E7E5DF] text-[#57534E] hover:text-[#18181B] hover:bg-white'
+                  }`}
+                >
+                  <span className="text-xs font-semibold">
+                    <span className="font-sans tabular-nums text-[#57534E] mr-2">0{idx + 1}</span>
+                    {p.label}
+                  </span>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+                </button>
+              ))}
             </div>
-            <a
-              href={getExplorerAddressUrl(CONTRACT_ADDRESSES.APEX_ESCROW)}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 text-xs font-mono-num text-[#18181B] hover:underline"
-            >
-              Verify Settlement Contract on ArcScan
-              <ExternalLink className="h-3.5 w-3.5" />
-            </a>
+
+            <div className="lg:col-span-8 zawira-card bg-white/95 backdrop-blur-xs p-8 space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span className="text-[11px] font-medium px-3 py-1 rounded-full bg-[#ECFDF5] text-[#0F5132] border border-[#A7F3D0]">
+                  {current.badge}
+                </span>
+                <span className="text-xs font-sans tabular-nums text-[#57534E]">
+                  {current.metricLabel}:{' '}
+                  <strong className="text-[#18181B]">{current.metricValue}</strong>
+                </span>
+              </div>
+
+              <div className="space-y-2">
+                <h3 className="font-display text-xl font-semibold text-[#18181B]">
+                  {current.headline}
+                </h3>
+                <p className="text-sm text-[#44403C] leading-relaxed">{current.summary}</p>
+              </div>
+
+              <ul className="space-y-2.5">
+                {current.bullets.map((b) => (
+                  <li key={b} className="flex items-start gap-2.5 text-xs text-[#18181B]">
+                    <CheckCircle2 className="h-4 w-4 text-[#0F5132] shrink-0 mt-0.5" />
+                    <span>{b}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        {/* 5. Corridor & Rail Coverage Matrix */}
+        <section
+          id="corridors"
+          className="bg-[#EFECE6]/72 backdrop-blur-[2px] border-y border-[#E5E1D8] py-16"
+        >
+          <div className="max-w-7xl mx-auto px-6 space-y-8">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div className="space-y-1.5">
+                <p className="text-xs font-semibold uppercase tracking-widest text-[#0F5132]">
+                  Corridor Coverage
+                </p>
+                <h2 className="font-display text-3xl font-semibold tracking-[-0.025em] text-[#18181B]">
+                  Afro-Asian Trade Rails Built for $50k+ Invoices
+                </h2>
+              </div>
+              <a
+                href={getExplorerAddressUrl(CONTRACT_ADDRESSES.APEX_ESCROW)}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#18181B] hover:underline"
+              >
+                Verify Settlement Contract on ArcScan
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {CORRIDORS.map((c) => (
+                <div
+                  key={c.name}
+                  className={`zawira-card bg-white/95 p-6 space-y-3 ${!c.active ? 'opacity-75' : ''}`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
+                        c.active
+                          ? 'bg-[#ECFDF5] text-[#0F5132] border-[#A7F3D0]'
+                          : 'bg-[#F7F5F0] text-[#57534E] border-[#E5E1D8]'
+                      }`}
+                    >
+                      {c.status}
+                    </span>
+                    <span className="font-sans tabular-nums text-xs text-[#57534E]">{c.sla}</span>
+                  </div>
+                  <h3 className="font-display text-sm font-semibold text-[#18181B]">{c.name}</h3>
+                  <div className="space-y-1.5 text-xs text-[#44403C] pt-1">
+                    <p>
+                      <strong className="text-[#18181B]">Funding:</strong> {c.funding}
+                    </p>
+                    <p>
+                      <strong className="text-[#18181B]">Payout:</strong> {c.payout}
+                    </p>
+                    <p>
+                      <strong className="text-[#18181B]">Compliance:</strong> {c.compliance}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 6. Safeguarding & Client-Facing Transparent Fee Schedule */}
+        <section id="compliance" className="max-w-7xl mx-auto px-6 py-16 space-y-12">
+          <div className="max-w-2xl space-y-1.5">
+            <p className="text-xs font-semibold uppercase tracking-widest text-[#0F5132]">
+              Safeguarding &amp; Audit Architecture
+            </p>
+            <h2 className="font-display text-3xl font-semibold tracking-[-0.025em] text-[#18181B]">
+              Bank-Grade Ring-Fencing. Built for Regulators.
+            </h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {CORRIDORS.map((c) => (
-              <div
-                key={c.name}
-                className={`zawira-card p-6 space-y-3 ${!c.active ? 'opacity-70' : ''}`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={`font-mono-num text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
-                      c.active
-                        ? 'bg-[#ECFDF5] text-[#0F5132] border-[#A7F3D0]'
-                        : 'bg-[#F7F5F0] text-[#64615B] border-[#E5E1D8]'
-                    }`}
-                  >
-                    {c.status}
-                  </span>
-                  <span className="font-mono-num text-xs text-[#64615B]">{c.sla}</span>
+            {SAFEGUARDS.map((s) => {
+              const Icon = s.icon;
+              return (
+                <div key={s.title} className="zawira-card bg-white/95 p-6 space-y-2.5">
+                  <div className="h-9 w-9 rounded-xl bg-[#F7F5F0] border border-[#E7E5DF] flex items-center justify-center text-[#0F5132]">
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <h3 className="font-display text-sm font-semibold text-[#18181B]">{s.title}</h3>
+                  <p className="text-xs text-[#44403C] leading-relaxed">{s.body}</p>
                 </div>
-                <h3 className="text-sm font-bold text-[#18181B]">{c.name}</h3>
-                <div className="space-y-1.5 text-xs text-[#64615B] pt-1">
-                  <p>
-                    <strong className="text-[#18181B]">Funding:</strong> {c.funding}
-                  </p>
-                  <p>
-                    <strong className="text-[#18181B]">Payout:</strong> {c.payout}
-                  </p>
-                  <p>
-                    <strong className="text-[#18181B]">Compliance:</strong> {c.compliance}
-                  </p>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
-        </div>
-      </section>
 
-      {/* 6. Safeguarding & Client-Facing Transparent Fee Schedule */}
-      <section id="compliance" className="max-w-7xl mx-auto px-6 py-16 space-y-12">
-        <div className="max-w-2xl space-y-1.5">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#0F5132]">
-            Safeguarding &amp; Audit Architecture
-          </p>
-          <h2 className="text-3xl font-extrabold tracking-tight text-[#18181B]">
-            Bank-Grade Ring-Fencing. Built for Regulators.
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {SAFEGUARDS.map((s) => {
-            const Icon = s.icon;
-            return (
-              <div key={s.title} className="zawira-card p-6 space-y-2.5">
-                <div className="h-9 w-9 rounded-xl bg-[#F7F5F0] border border-[#E7E5DF] flex items-center justify-center text-[#0F5132]">
-                  <Icon className="h-4 w-4" />
-                </div>
-                <h3 className="text-sm font-bold text-[#18181B]">{s.title}</h3>
-                <p className="text-xs text-[#64615B] leading-relaxed">{s.body}</p>
+          {/* Client-Facing Transparent Fee Schedule */}
+          <div className="zawira-card bg-white/95 p-7 lg:p-8 space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#0F5132]">
+                  Transparent Corporate Pricing
+                </p>
+                <h3 className="font-display text-xl font-semibold text-[#18181B] mt-1">
+                  Save 3%–6% vs Traditional Bank SWIFT &amp; Paper L/Cs
+                </h3>
               </div>
-            );
-          })}
-        </div>
-
-        {/* Client-Facing Transparent Fee Schedule (Zero Internal Margins/Burn Rate) */}
-        <div className="zawira-card p-7 lg:p-8 space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#0F5132]">
-                Transparent Corporate Pricing
-              </p>
-              <h3 className="text-xl font-bold text-[#18181B] mt-1">
-                Save 3%–6% vs Traditional Bank SWIFT &amp; Paper L/Cs
-              </h3>
+              <span className="font-sans tabular-nums text-xs px-3 py-1.5 rounded-full bg-[#F7F5F0] border border-[#E5E1D8] text-[#57534E]">
+                1st-Name Corporate Deposits: 0.00% Fee · Statutory KRA VAT/Excise Itemized
+              </span>
             </div>
-            <span className="font-mono-num text-xs px-3 py-1.5 rounded-xl bg-[#F7F5F0] border border-[#E5E1D8] text-[#64615B]">
-              1st-Name Corporate Deposits: 0.00% Fee · Statutory KRA VAT/Excise Itemized
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {[
+                {
+                  title: 'Mode 2 · Protected Trade Escrow',
+                  rate: '1.25%',
+                  tag: 'New Overseas Suppliers',
+                  detail:
+                    '0.75% FX + 0.50% Escrow workflow · Released only upon verified cargo receipt.',
+                },
+                {
+                  title: 'Mode 1 · Direct Repeat Settlement',
+                  rate: '0.90%',
+                  tag: 'Trusted Overseas Suppliers',
+                  detail:
+                    '0.90% all-in FX · $0 escrow fee · 15–120 minute onshore RMB / AED payout.',
+                },
+                {
+                  title: 'Zawira Network · Closed-Loop B2B',
+                  rate: '0.00%',
+                  tag: 'Verified Network Partners',
+                  detail:
+                    '0.00% instant corporate transfers (or 0.50% if protected escrow is enabled).',
+                },
+              ].map((tier) => (
+                <div
+                  key={tier.title}
+                  className="rounded-xl bg-[#F7F5F0] border border-[#E7E5DF] p-5 space-y-2"
+                >
+                  <p className="text-xs font-semibold text-[#57534E]">{tier.title}</p>
+                  <div className="flex items-baseline justify-between">
+                    <span className="font-display tabular-nums text-2xl font-bold text-[#18181B]">
+                      {tier.rate}
+                    </span>
+                    <span className="text-[11px] font-semibold text-[#0F5132]">{tier.tag}</span>
+                  </div>
+                  <p className="text-xs text-[#44403C] leading-relaxed">{tier.detail}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 7. Institutional Entry Strip & Footer */}
+        <section className="border-t border-[#E5E1D8] bg-[#EFECE6]/82 backdrop-blur-[2px] py-14">
+          <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div className="space-y-1.5">
+              <p className="text-xs font-semibold uppercase tracking-widest text-[#0F5132]">
+                Ready to Transact
+              </p>
+              <h2 className="font-display text-2xl font-semibold text-[#18181B]">
+                Open a 1st-Name Corporate Trade Account in Minutes
+              </h2>
+              <p className="text-xs text-[#44403C]">
+                Test live multi-business transfers, 1:1 corporate funding, consolidator verification,
+                and localized supplier trust links.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => setCallModalOpen(true)}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white hover:bg-[#F7F5F0] text-[#18181B] border border-[#D6D3CB] font-medium text-sm transition-colors"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-[#0F5132]" />
+                Request a Call
+              </button>
+              <Link
+                to="/signup"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#18181B] hover:bg-[#27272A] text-white font-medium text-sm transition-colors"
+              >
+                Open Corporate Account
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        <footer className="border-t border-[#E5E1D8] bg-[#F7F5F0]/95 pt-8 pb-20 px-6 text-xs text-[#57534E]">
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+            <span>
+              <strong className="text-[#18181B]">Zawira Inc.</strong> (Delaware C-Corp) ·{' '}
+              <strong className="text-[#18181B]">Zawira Payments Ltd</strong> (Nairobi, Kenya · CBK
+              VASP Act No. 20 of 2025 Applicant)
+            </span>
+            <span className="font-sans text-[11px]">
+              Arc Testnet Interactive Demo · Strictly B2B Trade Infrastructure
             </span>
           </div>
+        </footer>
+      </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {[
-              {
-                title: 'Mode 2 · Protected Trade Escrow',
-                rate: '1.25%',
-                tag: 'New Overseas Suppliers',
-                detail: '0.75% FX + 0.50% Escrow workflow · Released only upon verified cargo receipt.',
-              },
-              {
-                title: 'Mode 1 · Direct Repeat Settlement',
-                rate: '0.90%',
-                tag: 'Trusted Overseas Suppliers',
-                detail: '0.90% all-in FX · $0 escrow fee · 15–120 minute onshore RMB / AED payout.',
-              },
-              {
-                title: 'Zawira Network · Closed-Loop B2B',
-                rate: '0.00%',
-                tag: 'Verified Network Partners',
-                detail: '0.00% instant corporate transfers (or 0.50% if protected escrow is enabled).',
-              },
-            ].map((tier) => (
-              <div
-                key={tier.title}
-                className="rounded-xl bg-[#F7F5F0] border border-[#E7E5DF] p-5 space-y-2"
-              >
-                <p className="text-xs font-semibold text-[#64615B]">{tier.title}</p>
-                <div className="flex items-baseline justify-between">
-                  <span className="font-mono-num text-2xl font-extrabold text-[#18181B]">
-                    {tier.rate}
-                  </span>
-                  <span className="text-[11px] font-semibold text-[#0F5132]">{tier.tag}</span>
-                </div>
-                <p className="text-xs text-[#64615B] leading-relaxed">{tier.detail}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 7. Institutional Entry Strip & Footer */}
-      <section className="border-t border-[#E5E1D8] bg-[#EFECE6]/70 py-14">
-        <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div className="space-y-1.5">
-            <p className="text-xs font-semibold uppercase tracking-widest text-[#0F5132]">
-              Ready to Transact
-            </p>
-            <h2 className="text-2xl font-extrabold text-[#18181B]">
-              Open a 1st-Name Corporate Trade Account in Minutes
-            </h2>
-            <p className="text-xs text-[#64615B]">
-              Test live multi-business transfers, 1:1 corporate funding, consolidator verification,
-              and localized supplier trust links.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <Link
-              to="/login"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white hover:bg-[#F7F5F0] text-[#18181B] border border-[#E5E1D8] font-semibold text-sm transition-colors"
-            >
-              Sign In (Demo Accounts)
-            </Link>
-            <Link
-              to="/signup"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#18181B] hover:bg-[#27272A] text-white font-semibold text-sm transition-colors"
-            >
-              Open Corporate Account
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      <footer className="border-t border-[#E5E1D8] bg-[#F7F5F0] pt-8 pb-20 px-6 text-xs text-[#64615B]">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <span>
-            <strong className="text-[#18181B]">Zawira Inc.</strong> (Delaware C-Corp) ·{' '}
-            <strong className="text-[#18181B]">Zawira Payments Ltd</strong> (Nairobi, Kenya · CBK
-            VASP Act No. 20 of 2025 Applicant)
-          </span>
-          <span className="font-mono-num text-[11px]">
-            Arc Testnet Interactive Demo · Strictly B2B Trade Infrastructure
-          </span>
-        </div>
-      </footer>
+      <RequestCallModal open={callModalOpen} onClose={() => setCallModalOpen(false)} />
     </div>
   );
 };

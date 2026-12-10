@@ -53,7 +53,9 @@ export interface JournalEntry {
     | 'DISPUTE_RULING_SETTLEMENT'
     | 'COMPLIANCE_QUARANTINE_FREEZE'
     | 'COMPLIANCE_QUARANTINE_RESOLUTION'
-    | 'PARTIAL_FUNDING_PREVIEW';
+    | 'PARTIAL_FUNDING_PREVIEW'
+    | 'CORPORATE_CASHOUT'
+    | 'IDLE_TRUST_AUTO_SWEEP';
   description: string;
   lines: JournalLine[];
   totalDebitsUsd: number;
