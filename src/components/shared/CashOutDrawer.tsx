@@ -52,7 +52,9 @@ export const CashOutDrawer: React.FC<CashOutDrawerProps> = ({
   onClose,
   defaultTab = 'withdraw',
 }) => {
-  const currentBusiness = useZawiraStore((s) => s.getCurrentBusiness());
+  const authSession = useZawiraStore((s) => s.authSession);
+  const businessAccounts = useZawiraStore((s) => s.businessAccounts);
+
   const whitelistedBanks = useOperationsStore((s) => s.whitelistedBanks);
   const monthlyCrossBorderRatio = useOperationsStore((s) => s.monthlyCrossBorderRatio);
   const kepssAfterHoursSim = useOperationsStore((s) => s.kepssAfterHoursSim);
@@ -80,8 +82,15 @@ export const CashOutDrawer: React.FC<CashOutDrawerProps> = ({
   const [newSwiftCode, setNewSwiftCode] = useState<string>('EQBLKENA');
   const [whitelistMakerChecker, setWhitelistMakerChecker] = useState<boolean>(false);
   const [whitelistMsg, setWhitelistMsg] = useState<{ ok: boolean; text: string } | null>(null);
-
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  const currentBusiness = useMemo(
+    () =>
+      authSession?.kind === 'BUSINESS'
+        ? businessAccounts.find((b) => b.id === authSession.businessId) ?? null
+        : null,
+    [authSession, businessAccounts]
+  );
 
   const myBanks = useMemo(
     () =>
@@ -91,36 +100,15 @@ export const CashOutDrawer: React.FC<CashOutDrawerProps> = ({
     [whitelistedBanks, currentBusiness]
   );
 
-  useEffect(() => {
-    if (!open) return;
-    setTab(defaultTab);
-    setErrorMsg(null);
-    setLastCashOut(null);
-    setWhitelistMsg(null);
-    if (currentBusiness) {
-      setNewHolderName(currentBusiness.legalName);
-    }
-    if (myBanks[0] && !selectedBankId) {
-      setSelectedBankId(myBanks[0].id);
-    }
-    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
-    return () => window.clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, defaultTab, currentBusiness?.id]);
-
-  if (!open || !currentBusiness) return null;
-
   const activeBank = myBanks.find((b) => b.id === selectedBankId) ?? myBanks[0] ?? null;
-  const bankLocked = Boolean(activeBank && activeBank.coolingOffEndsAtMs > nowMs);
-
   const amountUsd = Math.max(0, Number(rawAmountUsd.replace(/[^0-9.]/g, '')) || 0);
   const amountKes = Math.round(amountUsd * REFERENCE_FX.KES_PER_USD * 100) / 100;
 
-  // Automatic Kenyan Rail Preview
   const isSameBank =
-    Boolean(activeBank) &&
-    activeBank.bankName.toLowerCase() === currentBusiness.bankName.toLowerCase();
+    Boolean(activeBank && currentBusiness) &&
+    activeBank!.bankName.toLowerCase() === currentBusiness!.bankName.toLowerCase();
 
+  // All hooks declared BEFORE any conditional return
   const autoRail = useMemo(() => {
     if (phaseMode === 'PHASE_2_3_OTC') {
       return {
@@ -132,7 +120,7 @@ export const CashOutDrawer: React.FC<CashOutDrawerProps> = ({
     }
     if (isSameBank) {
       return {
-        label: `Same-Bank Book Transfer (${activeBank?.bankName ?? currentBusiness.bankName})`,
+        label: `Same-Bank Book Transfer (${activeBank?.bankName ?? currentBusiness?.bankName ?? 'Partner Bank'})`,
         eta: 'Instant 24/7 · Same-Bank Core Ledger',
         railFeeKes: 0,
         queuedAfterHours: false,
@@ -154,7 +142,36 @@ export const CashOutDrawer: React.FC<CashOutDrawerProps> = ({
       railFeeKes: 500,
       queuedAfterHours: kepssAfterHoursSim,
     };
-  }, [phaseMode, isSameBank, activeBank?.bankName, currentBusiness.bankName, amountKes, kepssAfterHoursSim]);
+  }, [
+    phaseMode,
+    isSameBank,
+    activeBank?.bankName,
+    currentBusiness?.bankName,
+    amountKes,
+    kepssAfterHoursSim,
+  ]);
+
+  useEffect(() => {
+    if (!open) return;
+    setTab(defaultTab);
+    setErrorMsg(null);
+    setLastCashOut(null);
+    setWhitelistMsg(null);
+    if (currentBusiness) {
+      setNewHolderName(currentBusiness.legalName);
+    }
+    if (myBanks[0] && (!selectedBankId || !myBanks.some((b) => b.id === selectedBankId))) {
+      setSelectedBankId(myBanks[0].id);
+    }
+    setNowMs(Date.now());
+    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, defaultTab, currentBusiness?.id]);
+
+  if (!open || !currentBusiness) return null;
+
+  const bankLocked = Boolean(activeBank && activeBank.coolingOffEndsAtMs > nowMs);
 
   const domesticFeeUsd =
     phaseMode === 'PHASE_1_TRUST' && monthlyCrossBorderRatio < 70
@@ -368,7 +385,7 @@ export const CashOutDrawer: React.FC<CashOutDrawerProps> = ({
                 </button>
               </div>
 
-              {/* 3. Destination Type Selector (Hard Regulatory Blocks) */}
+              {/* 3. Destination Type Selector */}
               <div className="space-y-1.5">
                 <label className="text-[11px] font-semibold uppercase tracking-wider text-[#57534E]">
                   Destination Type (Phase 1 Regulatory Perimeter)
@@ -423,7 +440,6 @@ export const CashOutDrawer: React.FC<CashOutDrawerProps> = ({
                 </div>
               </div>
 
-              {/* Hard Regulatory 403 Crimson Banner */}
               {destinationType === 'MPESA_MOBILE_MONEY' && (
                 <div className="rounded-xl bg-[#FFF1F2] border border-[#FECDD3] p-4 space-y-2 text-xs text-[#BE123C]">
                   <div className="flex items-start gap-2 font-bold">
@@ -460,7 +476,6 @@ export const CashOutDrawer: React.FC<CashOutDrawerProps> = ({
                 </div>
               )}
 
-              {/* 4. Whitelisted Bank Selection & Amount (when OWN_WHITELISTED_BANK) */}
               {!hardBlockedDestination && (
                 <>
                   <div className="space-y-1.5">
@@ -682,9 +697,7 @@ export const CashOutDrawer: React.FC<CashOutDrawerProps> = ({
               )}
             </form>
           ) : (
-            /* TAB 2: WHITELISTED BANK ACCOUNTS (GUARDRAIL 2: CR12 MATCH + 24H COOLING-OFF) */
             <div className="space-y-5">
-              {/* Existing Whitelisted Banks */}
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-[#57534E]">
@@ -745,7 +758,6 @@ export const CashOutDrawer: React.FC<CashOutDrawerProps> = ({
                 })}
               </div>
 
-              {/* Add New Corporate Bank Form */}
               <form
                 onSubmit={handleWhitelistSubmit}
                 className="rounded-2xl border border-[#E7E5DF] bg-[#F7F5F0]/70 p-4 space-y-3"
