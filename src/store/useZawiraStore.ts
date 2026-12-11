@@ -59,6 +59,7 @@ import {
   type WarRoomTicket,
 } from '@/types/domain';
 import type { JournalEntry } from '@/types/ledger';
+import { validateFinancialAmount } from '@/utils/sanitizeAmount';
 
 const STORAGE_KEY = 'zawira-demo-state-v2';
 const REF_KES_PER_USD = 130.08;
@@ -629,9 +630,11 @@ export const useZawiraStore = create<ZawiraStoreState>()(
         if (!activeBiz) {
           return { ok: false, message: 'Sign in to a corporate business account to add funds.' };
         }
-        if (!Number.isFinite(amountUsd) || amountUsd <= 0) {
-          return { ok: false, message: 'Enter a valid USD deposit amount greater than $0.' };
+        const amtCheck = validateFinancialAmount(amountUsd, { label: 'Deposit amount' });
+        if (!amtCheck.ok) {
+          return { ok: false, message: amtCheck.message! };
         }
+        amountUsd = amtCheck.amount;
 
         const amountKes = round2(amountUsd * REF_KES_PER_USD);
         if (rail === 'MPESA_DARAJA' && amountKes > DARAJA_SINGLE_TX_CAP_KES) {
@@ -895,6 +898,14 @@ export const useZawiraStore = create<ZawiraStoreState>()(
         const effectiveKybTier = currentBiz ? Math.min(2, currentBiz.kybTier) : s.kybProfile.kybTier;
         const kyb = validateKybGate(effectiveKybTier);
         if (!kyb.ok) return { ok: false, message: kyb.message! };
+
+        const principalCheck = validateFinancialAmount(input.principalUsd, {
+          label: 'Order principal',
+        });
+        if (!principalCheck.ok) {
+          return { ok: false, message: principalCheck.message! };
+        }
+        input = { ...input, principalUsd: principalCheck.amount };
 
         const basePricing = calculateTradePricing({
           principalUsd: input.principalUsd,

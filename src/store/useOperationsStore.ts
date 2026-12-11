@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { REFERENCE_FX } from '@/config/constants';
+import { validateFinancialAmount } from '@/utils/sanitizeAmount';
 import { useZawiraStore } from '@/store/useZawiraStore';
 import type { JournalEntry, JournalLine } from '@/types/ledger';
 import type {
@@ -641,14 +642,17 @@ export const useOperationsStore = create<OperationsStoreState>()(
           return { ok: false, httpStatus: 403, message: err };
         }
 
-        const amountUsd = round2(input.amountUsd);
-        if (amountUsd <= 0) {
+        const amtCheck = validateFinancialAmount(input.amountUsd, {
+          label: 'Withdrawal amount',
+        });
+        if (!amtCheck.ok) {
           return {
             ok: false,
             httpStatus: 422,
-            message: 'Enter a withdrawal amount greater than $0.00.',
+            message: amtCheck.message!,
           };
         }
+        const amountUsd = amtCheck.amount;
         if (amountUsd > biz.walletBalanceUsd) {
           return {
             ok: false,
@@ -823,10 +827,13 @@ export const useOperationsStore = create<OperationsStoreState>()(
       // BUCKET A: COMPLETE CIRCLE USYC 24/7 ATM TREASURY DESK (OWN FUNDS ONLY)
       // =========================================================================
       allocateCorporateCapital: (amountUsd, sourceLabel) => {
-        const amt = round2(Math.max(0, amountUsd));
-        if (amt <= 0) {
-          return { ok: false, message: 'Enter a corporate allocation amount greater than $0.' };
+        const amtCheck = validateFinancialAmount(amountUsd, {
+          label: 'Corporate allocation',
+        });
+        if (!amtCheck.ok) {
+          return { ok: false, httpStatus: 422, message: amtCheck.message! };
         }
+        const amt = amtCheck.amount;
         const nowIso = new Date().toISOString();
         const txHash = computeDeterministicSha256(`ALLOC|${nowIso}|${amt}|${sourceLabel}`);
         const entry: UsycAtmTxRecord = {
@@ -869,10 +876,13 @@ export const useOperationsStore = create<OperationsStoreState>()(
 
       mintCircleUsyc: (amountUsd) => {
         const st = get().treasuryYield;
-        const amt = round2(Math.max(0, amountUsd));
-        if (amt <= 0) {
-          return { ok: false, message: 'Specify a USDC amount greater than $0 to mint USYC.' };
+        const amtCheck = validateFinancialAmount(amountUsd, {
+          label: 'USYC mint amount',
+        });
+        if (!amtCheck.ok) {
+          return { ok: false, httpStatus: 422, message: amtCheck.message! };
         }
+        const amt = amtCheck.amount;
         if (amt > st.corporateLiquidUsdcUsd) {
           return {
             ok: false,

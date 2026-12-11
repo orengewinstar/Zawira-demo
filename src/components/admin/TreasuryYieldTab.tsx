@@ -18,6 +18,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { formatUsd } from '@/components/shared/StatusBadge';
+import { MAX_DEMO_TX_USD, parseSafeAmount, sanitizeCurrencyInput } from '@/utils/sanitizeAmount';
 import { useOperationsStore } from '@/store/useOperationsStore';
 
 interface TreasuryYieldTabProps {
@@ -120,11 +121,8 @@ export const TreasuryYieldTab: React.FC<TreasuryYieldTabProps> = ({
         100
     ) / 100;
 
-  const parseNumeric = (raw: string) => Math.max(0, Number(raw.replace(/[^0-9.]/g, '')) || 0);
-  const formatInput = (raw: string) => {
-    const cleaned = raw.replace(/[^0-9]/g, '');
-    return cleaned ? Number(cleaned).toLocaleString('en-US') : '';
-  };
+  const parseNumeric = (raw: string) => parseSafeAmount(raw, MAX_DEMO_TX_USD);
+  const formatInput = (raw: string) => sanitizeCurrencyInput(raw, MAX_DEMO_TX_USD);
 
   // Bucket A Handlers
   const handleCustomAllocate = () => {

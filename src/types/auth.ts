@@ -146,7 +146,7 @@ export interface AuthActionResult {
 
 export const ADMIN_ACCOUNT: AdminAccountConfig = {
   email: 'orengewinstar254@gmail.com',
-  password: 'Nairobi,2050',
+  password: 'ZawiraDemo2026!', // Throwaway Arc Testnet demo login only — NOT a production credential
   displayName: 'Winstar O.',
   title: 'Zawira Founder & Compliance Arbitrator (Key 3)',
 };

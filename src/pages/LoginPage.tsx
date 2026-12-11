@@ -376,7 +376,7 @@ export function LoginPage() {
                     <ShieldCheck className="h-3 w-3" />
                     Zawira Admin · Key 3
                   </span>
-                  <span className="text-[11px] text-white/60">Routes to /admin</span>
+                  <span className="text-[11px] text-white/60">Testnet Demo Login · /admin</span>
                 </div>
                 <p className="mt-2 text-sm font-semibold text-white">
                   {ADMIN_ACCOUNT.displayName} — {ADMIN_ACCOUNT.title}

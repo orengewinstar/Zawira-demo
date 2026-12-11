@@ -89,9 +89,9 @@ export const ConsolidatorPage: React.FC = () => {
     )
     .reduce((acc, o) => acc + o.consolidatorRevShareUsd, 0);
 
-  const handleFilePick = (name: string, type: string) => {
+  const handleFilePick = (name: string, type: string, sizeBytes?: number) => {
     setSuccessMsg(null);
-    const guard = validateNoRawPdfUpload(name, type);
+    const guard = validateNoRawPdfUpload(name, type, sizeBytes);
     setFileName(name);
     setMimeType(type);
     setErrorMsg(guard.ok ? null : guard.message!);

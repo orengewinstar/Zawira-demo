@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { REFERENCE_FX } from '@/config/constants';
+import { MAX_DEMO_TX_USD, parseSafeAmount, sanitizeCurrencyInput } from '@/utils/sanitizeAmount';
 import { formatKes, formatUsd } from '@/components/shared/StatusBadge';
 import { useOperationsStore } from '@/store/useOperationsStore';
 import { useZawiraStore } from '@/store/useZawiraStore';
@@ -101,7 +102,7 @@ export const CashOutDrawer: React.FC<CashOutDrawerProps> = ({
   );
 
   const activeBank = myBanks.find((b) => b.id === selectedBankId) ?? myBanks[0] ?? null;
-  const amountUsd = Math.max(0, Number(rawAmountUsd.replace(/[^0-9.]/g, '')) || 0);
+  const amountUsd = parseSafeAmount(rawAmountUsd, MAX_DEMO_TX_USD);
   const amountKes = Math.round(amountUsd * REFERENCE_FX.KES_PER_USD * 100) / 100;
 
   const isSameBank =
@@ -189,12 +190,7 @@ export const CashOutDrawer: React.FC<CashOutDrawerProps> = ({
   );
 
   const handleAmountChange = (val: string) => {
-    const cleaned = val.replace(/[^0-9]/g, '');
-    if (!cleaned) {
-      setRawAmountUsd('');
-      return;
-    }
-    setRawAmountUsd(Number(cleaned).toLocaleString('en-US'));
+    setRawAmountUsd(sanitizeCurrencyInput(val, MAX_DEMO_TX_USD));
   };
 
   const handleWithdrawSubmit = (e: React.FormEvent) => {

@@ -1,3 +1,4 @@
+import { MAX_DEMO_TX_USD, parseSafeAmount, sanitizeCurrencyInput } from '@/utils/sanitizeAmount';
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -129,7 +130,7 @@ export const CreateOrderPage: React.FC = () => {
       : 'KE_CN'
     : corridor;
 
-  const principalUsd = Math.max(0, Number(rawPrincipal.replace(/[^0-9.]/g, '')) || 0);
+  const principalUsd = parseSafeAmount(rawPrincipal, MAX_DEMO_TX_USD);
 
   const rfq = useMemo(
     () => generateMultiOtcRfq(effectiveCorridor, getNowMs()),
@@ -204,12 +205,7 @@ export const CreateOrderPage: React.FC = () => {
     currentBusiness.walletBalanceUsd < summary.totalDebitUsd;
 
   const handlePrincipalChange = (val: string) => {
-    const cleaned = val.replace(/[^0-9]/g, '');
-    if (!cleaned) {
-      setRawPrincipal('');
-      return;
-    }
-    setRawPrincipal(Number(cleaned).toLocaleString('en-US'));
+    setRawPrincipal(sanitizeCurrencyInput(val, MAX_DEMO_TX_USD));
   };
 
   const handleFlowSwitch = (next: RecipientFlow) => {

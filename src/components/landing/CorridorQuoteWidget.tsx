@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, ShieldCheck, Lock, Zap, TrendingDown } from 'lucide-react';
 import { REFERENCE_FX } from '@/config/constants';
+import { MAX_DEMO_TX_KES, MAX_DEMO_TX_USD, parseSafeAmount, sanitizeCurrencyInput } from '@/utils/sanitizeAmount';
 import { calculateTradePricing } from '@/engine/unitEconomics';
 import { formatKes, formatPayoutFiat, formatUsd } from '@/components/shared/StatusBadge';
 import { useZawiraStore } from '@/store/useZawiraStore';
@@ -18,7 +19,7 @@ export const CorridorQuoteWidget: React.FC = () => {
   const [corridor, setCorridor] = useState<CorridorCode>('KE_CN');
   const [mode, setMode] = useState<TradeMode>('MODE_2_ESCROW');
 
-  const numericValue = Math.max(0, Number(rawAmount.replace(/[^0-9.]/g, '')) || 0);
+  const numericValue = parseSafeAmount(rawAmount, inputCurrency === 'USD' ? MAX_DEMO_TX_USD : MAX_DEMO_TX_KES);
   const principalUsd =
     inputCurrency === 'USD' ? numericValue : numericValue / REFERENCE_FX.KES_PER_USD;
 
@@ -30,12 +31,8 @@ export const CorridorQuoteWidget: React.FC = () => {
   });
 
   const handleAmountChange = (val: string) => {
-    const cleaned = val.replace(/[^0-9]/g, '');
-    if (!cleaned) {
-      setRawAmount('');
-      return;
-    }
-    setRawAmount(Number(cleaned).toLocaleString('en-US'));
+    const maxAllowed = inputCurrency === 'USD' ? MAX_DEMO_TX_USD : MAX_DEMO_TX_KES;
+    setRawAmount(sanitizeCurrencyInput(val, maxAllowed));
   };
 
   const handleCarryToOrder = () => {

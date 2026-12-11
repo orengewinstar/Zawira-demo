@@ -248,17 +248,51 @@ export function canTransition(
 /**
  * 100% Raw PDF Ban Guard (TRD Section 2 & 6)
  */
-export function validateNoRawPdfUpload(fileName: string, mimeType?: string): GuardResult {
+export const MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB client-side cap
+const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const ALLOWED_IMAGE_EXTS = ['.jpg', '.jpeg', '.png', '.webp'];
+
+export function validateNoRawPdfUpload(
+  fileName: string,
+  mimeType?: string,
+  fileSizeBytes?: number
+): GuardResult {
   const lower = fileName.trim().toLowerCase();
   const mime = (mimeType || '').trim().toLowerCase();
+
+  // 1. Hard Raw PDF Ban (both extension AND MIME type)
   if (lower.endsWith('.pdf') || mime === 'application/pdf' || mime.includes('pdf')) {
     return {
       ok: false,
       code: 'RAW_PDF_BANNED',
       message:
-        'RAW PDF UPLOAD BLOCKED: Zawira enforces a 100% Raw PDF Ban on cargo & dispute proofs. Upload geotagged JPEG/PNG/MP4 media or a structured digital Warehouse Receipt hashed with SHA-256.',
+        'RAW PDF UPLOAD BLOCKED: Zawira enforces a 100% Raw PDF Ban on cargo & dispute proofs. Upload geotagged JPEG, PNG, or WebP evidence hashed with SHA-256.',
     };
   }
+
+  // 2. Strict safe image format allowlist (extension + MIME)
+  const hasAllowedExt = ALLOWED_IMAGE_EXTS.some((ext) => lower.endsWith(ext));
+  const hasAllowedMime = !mime || ALLOWED_IMAGE_MIMES.has(mime);
+  if (!hasAllowedExt || !hasAllowedMime) {
+    return {
+      ok: false,
+      code: 'UNSAFE_FILE_TYPE',
+      message:
+        'UNSUPPORTED FILE FORMAT: Only safe image formats (JPEG, PNG, WebP) are permitted for geotagged cargo & dispute proofs.',
+    };
+  }
+
+  // 3. Client-side 10 MB file size cap
+  if (typeof fileSizeBytes === 'number' && Number.isFinite(fileSizeBytes)) {
+    if (fileSizeBytes <= 0 || fileSizeBytes > MAX_UPLOAD_SIZE_BYTES) {
+      return {
+        ok: false,
+        code: 'FILE_TOO_LARGE',
+        message: 'FILE SIZE BLOCKED: Evidence image must be between 1 byte and 10 MB.',
+      };
+    }
+  }
+
   return { ok: true };
 }
 

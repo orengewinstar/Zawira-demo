@@ -16,6 +16,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { REFERENCE_FX } from '@/config/constants';
+import { MAX_DEMO_TX_USD, parseSafeAmount, sanitizeCurrencyInput } from '@/utils/sanitizeAmount';
 import { CashOutDrawer } from '@/components/shared/CashOutDrawer';
 import { formatKes, formatUsd } from '@/components/shared/StatusBadge';
 import { useZawiraStore } from '@/store/useZawiraStore';
@@ -65,7 +66,7 @@ export function FundWalletPage() {
 
   if (!currentBusiness) return null;
 
-  const amountUsd = Math.max(0, Number(rawAmount.replace(/[^0-9.]/g, '')) || 0);
+  const amountUsd = parseSafeAmount(rawAmount, MAX_DEMO_TX_USD);
   const amountKes = Math.round(amountUsd * REFERENCE_FX.KES_PER_USD * 100) / 100;
   const darajaExceeded = rail === 'MPESA_DARAJA' && amountKes > DARAJA_SINGLE_TX_CAP_KES;
   const isRunning =
@@ -80,12 +81,7 @@ export function FundWalletPage() {
   };
 
   const handleAmountChange = (val: string) => {
-    const cleaned = val.replace(/[^0-9]/g, '');
-    if (!cleaned) {
-      setRawAmount('');
-      return;
-    }
-    setRawAmount(Number(cleaned).toLocaleString('en-US'));
+    setRawAmount(sanitizeCurrencyInput(val, MAX_DEMO_TX_USD));
   };
 
   const runDeposit = async (simulateFlaggedSender: boolean) => {
