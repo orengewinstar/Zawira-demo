@@ -11,15 +11,19 @@ import type {
   CashOutPhaseMode,
   CashOutRecord,
   CreateCallRequestInput,
+  MorphoVaultTxRecord,
   Phase23RefundChoice,
+  UsycAtmTxRecord,
   WhitelistedBankAccount,
-  WormApiEndpoint,
   WormEndpointAuditRecord,
 } from '@/types/operations';
 
-const OPS_STORAGE_KEY = 'zawira-operations-state-v1';
+const OPS_STORAGE_KEY = 'zawira-operations-state-v2';
 const COOLING_OFF_MS = 24 * 60 * 60 * 1000;
+const USYC_APY = 0.0465; // 4.65% APY Circle USYC T-Bill
+const MORPHO_APY = 0.0505; // 5.05% APY Morpho Arc Vault
 const round2 = (n: number) => Math.round(n * 100) / 100;
+const round4 = (n: number) => Math.round(n * 10_000) / 10_000;
 
 function computeDeterministicSha256(seed: string): string {
   const chunks: string[] = [];
@@ -108,14 +112,29 @@ const INITIAL_WHITELISTED_BANKS: WhitelistedBankAccount[] = [
 const INITIAL_TREASURY_YIELD: AdminTreasuryYieldState = {
   bucketASweptUsd: 0,
   bucketALastSweepAt: null,
-  bucketAAnnualizedApyPct: 4.5,
+  bucketAAnnualizedApyPct: 4.65,
+  corporateLiquidUsdcUsd: 0,
+  usycSharesHeld: 0,
+  usycNavPriceUsd: 1.042,
+  usycPrincipalBasisUsd: 0,
+  usycAccruedDays: 0,
+  usycTotalRealizedYieldUsd: 0,
+  usycTxLog: [],
+
   bucketBSimulatorEnabled: false, // STRICTLY LOCKED OFF in Phase 1
   bucketBGovernanceCap: 'PHASE_2_40_60',
-  bucketBTvlUsd: 1_000_000,
+  bucketBTvlUsd: 500_000,
   bucketBCircuitBreakerTripped: false,
   bucketBDepegPriceUsd: 1.0,
   bucketBLastAtomicRecallSec: null,
   bucketBLastRecallAt: null,
+
+  morphoDepositedUsd: 0,
+  morphoSharesHeld: 0,
+  morphoSharePriceUsd: 1.0,
+  morphoUtilizationPct: 82,
+  morphoAccruedDays: 0,
+  morphoTxLog: [],
 };
 
 function buildBalancedCashOutJournal(params: {
@@ -176,8 +195,6 @@ function buildBalancedCashOutJournal(params: {
         memo: params.feeLabel ?? 'Recognized Cash-Out Fee Revenue',
       }
     );
-    // Balance: DR 2015 (gross) + DR 1030 (fee) = gross + fee
-    //          CR 1010 (netToBank + fee = gross) + CR 4010 (fee) = gross + fee -> Variance $0.00
   }
 
   const totalDebitsUsd = round2(lines.reduce((acc, l) => acc + l.debitUsd, 0));
@@ -194,6 +211,48 @@ function buildBalancedCashOutJournal(params: {
     totalDebitsUsd,
     totalCreditsUsd,
     varianceUsd: round2(Math.abs(totalDebitsUsd - totalCreditsUsd)),
+  };
+}
+
+function buildUsycYieldRedemptionJournal(params: {
+  id: string;
+  ref: string;
+  realizedYieldUsd: number;
+  txHash: string;
+  description: string;
+}): JournalEntry {
+  const yieldAmt = round2(Math.max(0, params.realizedYieldUsd));
+  const lines: JournalLine[] = [
+    {
+      accountCode: '1030',
+      accountName: 'Zawira Corporate USD Fee Account (Bucket A)',
+      category: 'ASSET',
+      debitUsd: yieldAmt,
+      creditUsd: 0,
+      memo: `Circle USYC 24/7 ATM realized corporate yield credited (${params.ref})`,
+    },
+    {
+      accountCode: '4080',
+      accountName: 'Corporate Treasury Yield Revenue (Bucket A — Circle USYC)',
+      category: 'REVENUE',
+      debitUsd: 0,
+      creditUsd: yieldAmt,
+      memo: `Bucket A Corporate Treasury Yield recognized (Zero client funds; Acct 4090 = $0.00)`,
+    },
+  ];
+
+  return {
+    id: params.id,
+    timestamp: new Date().toISOString(),
+    orderId: params.id,
+    orderRef: params.ref,
+    eventType: 'CORPORATE_USYC_YIELD_REDEMPTION',
+    description: params.description,
+    lines,
+    totalDebitsUsd: yieldAmt,
+    totalCreditsUsd: yieldAmt,
+    varianceUsd: 0,
+    txHash: params.txHash,
   };
 }
 
@@ -215,12 +274,12 @@ interface OperationsStoreState {
   treasuryYield: AdminTreasuryYieldState;
   orderRefundChoices: Record<string, Phase23RefundChoice>;
 
-  // Actions
+  // Inbound Calls
   submitCallRequest: (input: CreateCallRequestInput) => CallRequestRecord;
 
+  // FR-11 Cash-Out & Four Guardrails
   setIdleTrustDays: (days: number) => void;
   executeDay14AutoSweep: () => OperationsActionResult;
-
   addWhitelistedBank: (input: {
     bankName: string;
     accountHolderName: string;
@@ -230,10 +289,8 @@ interface OperationsStoreState {
     makerCheckerConfirmed: boolean;
   }) => OperationsActionResult;
   clearAllCoolingOffLocks: () => void;
-
   toggleRoundTrippingSim: () => void;
   toggleKepssAfterHours: () => void;
-
   executeCorporateCashOut: (input: {
     phaseMode: CashOutPhaseMode;
     destinationType: CashOutDestinationType;
@@ -241,14 +298,21 @@ interface OperationsStoreState {
     amountUsd: number;
     makerCheckerConfirmed: boolean;
   }) => OperationsActionResult & { record?: CashOutRecord };
-
   setOrderRefundChoice: (orderId: string, choice: Phase23RefundChoice) => void;
 
-  // Admin Treasury & Yield Engine
+  // Bucket A: Complete Circle USYC 24/7 ATM Treasury Desk (Active Phase 1 · Own Funds ONLY)
+  allocateCorporateCapital: (amountUsd: number, sourceLabel: string) => OperationsActionResult;
+  mintCircleUsyc: (amountUsd: number) => OperationsActionResult;
+  accrueUsycYieldDays: (days: 30 | 90) => OperationsActionResult;
+  redeemUsycToUsdc: () => OperationsActionResult;
   runWeeklyCorporateSweep: (availableProfitUsd: number) => OperationsActionResult;
+
+  // Bucket B: Phase 2/3 Client Float Yield & Morpho Lending Vault Simulator (LOCKED OFF in Phase 1)
   setBucketBSimulatorEnabled: (enabled: boolean) => void;
   setBucketBGovernanceCap: (cap: BucketBGovernanceCap) => void;
   setBucketBTvlUsd: (tvlUsd: number) => void;
+  deployFloatToMorphoVault: () => OperationsActionResult;
+  accrueMorphoInterest30d: () => OperationsActionResult;
   triggerBucketBAtomicRecall: () => OperationsActionResult;
   triggerBucketBDepegBreaker: () => OperationsActionResult;
   resetBucketBBreaker: () => void;
@@ -342,8 +406,7 @@ export const useOperationsStore = create<OperationsStoreState>()(
         };
 
         const amountKes = round2(sweepUsd * REFERENCE_FX.KES_PER_USD);
-        const isSameBank =
-          destBank.bankName.toLowerCase() === biz.bankName.toLowerCase();
+        const isSameBank = destBank.bankName.toLowerCase() === biz.bankName.toLowerCase();
         const railUsed = isSameBank
           ? `Same-Bank Book Transfer (${destBank.bankName} · T+14 Auto-Sweep)`
           : amountKes <= 999_999
@@ -507,7 +570,8 @@ export const useOperationsStore = create<OperationsStoreState>()(
             railUsed: 'OWN_WHITELISTED_BANK',
             coolingOffStatus: 'UNLOCKED_AFTER_24H',
             ledgerVarianceUsd: 0,
-            summary: '+24h cooling-off window elapsed; newly whitelisted corporate bank accounts are now eligible for payout.',
+            summary:
+              '+24h cooling-off window elapsed; newly whitelisted corporate bank accounts are now eligible for payout.',
           }),
         }));
         useZawiraStore
@@ -541,7 +605,6 @@ export const useOperationsStore = create<OperationsStoreState>()(
           return { ok: false, httpStatus: 403, message: 'Corporate session required.' };
         }
 
-        // Hard Regulatory Block 1: M-Pesa Mobile Money
         if (input.destinationType === 'MPESA_MOBILE_MONEY') {
           const err =
             'HTTP 403 FORBIDDEN: Disabled in Phase 1 (Daraja KES 250k cap & domestic PSP perimeter).';
@@ -560,7 +623,6 @@ export const useOperationsStore = create<OperationsStoreState>()(
           return { ok: false, httpStatus: 403, message: err };
         }
 
-        // Hard Regulatory Block 2: Third-Party Domestic Kenyan Bank
         if (input.destinationType === 'THIRD_PARTY_KE_BANK') {
           const err =
             'HTTP 403 FORBIDDEN: Closed-loop Phase 1 perimeter allows withdrawals strictly to OWN_WHITELISTED_BANK.';
@@ -581,7 +643,11 @@ export const useOperationsStore = create<OperationsStoreState>()(
 
         const amountUsd = round2(input.amountUsd);
         if (amountUsd <= 0) {
-          return { ok: false, httpStatus: 422, message: 'Enter a withdrawal amount greater than $0.00.' };
+          return {
+            ok: false,
+            httpStatus: 422,
+            message: 'Enter a withdrawal amount greater than $0.00.',
+          };
         }
         if (amountUsd > biz.walletBalanceUsd) {
           return {
@@ -602,7 +668,6 @@ export const useOperationsStore = create<OperationsStoreState>()(
           };
         }
 
-        // Guardrail 2: 24-Hour Cooling-Off Lock enforcement
         if (bank.coolingOffEndsAtMs > Date.now()) {
           const err = `HTTP 403 COOLING-OFF LOCK ACTIVE: ${bank.bankName} (${bank.accountNumber}) is within its mandatory 24-hour whitelist cooling-off window. Withdrawals are blocked until cleared.`;
           set((s) => ({
@@ -624,7 +689,8 @@ export const useOperationsStore = create<OperationsStoreState>()(
           return {
             ok: false,
             httpStatus: 403,
-            message: 'CFO Maker-Checker Passkey authorization is required to execute corporate cash-out.',
+            message:
+              'CFO Maker-Checker Passkey authorization is required to execute corporate cash-out.',
           };
         }
 
@@ -656,14 +722,12 @@ export const useOperationsStore = create<OperationsStoreState>()(
             }
           }
 
-          // Guardrail 3: 70% Cross-Border Anti-Round-Tripping Fee Gate
           if (ratio < 70) {
-            domesticProcessingFeeUsd = round2(amountUsd * 0.003); // 0.30%
+            domesticProcessingFeeUsd = round2(amountUsd * 0.003);
           }
         } else {
-          // Phase 2-3 Standing Multi-Currency Treasury Reverse Multi-OTC Off-Ramp
           railUsed = 'Reverse Multi-OTC Off-Ramp (Yellow Card / HoneyCoin · 15–120 min)';
-          otcSpreadUsd = round2(amountUsd * 0.0035); // 0.35% midpoint of 0.20%-0.50%
+          otcSpreadUsd = round2(amountUsd * 0.0035);
           trmStatus = 'CLEAR';
           if (amountUsd >= 1000) {
             ivms101Ref = `NB-IVMS101-OUT-${Math.floor(10000 + Math.random() * 89999)}`;
@@ -755,40 +819,252 @@ export const useOperationsStore = create<OperationsStoreState>()(
         }));
       },
 
-      runWeeklyCorporateSweep: (availableProfitUsd) => {
-        const sweepable = round2(Math.max(0, availableProfitUsd));
-        const delta = sweepable > 0 ? sweepable : 12_500; // Demo corporate retained reserve sweep if early seed
+      // =========================================================================
+      // BUCKET A: COMPLETE CIRCLE USYC 24/7 ATM TREASURY DESK (OWN FUNDS ONLY)
+      // =========================================================================
+      allocateCorporateCapital: (amountUsd, sourceLabel) => {
+        const amt = round2(Math.max(0, amountUsd));
+        if (amt <= 0) {
+          return { ok: false, message: 'Enter a corporate allocation amount greater than $0.' };
+        }
         const nowIso = new Date().toISOString();
+        const txHash = computeDeterministicSha256(`ALLOC|${nowIso}|${amt}|${sourceLabel}`);
+        const entry: UsycAtmTxRecord = {
+          id: `USYC-ALLOC-${Date.now().toString().slice(-5)}`,
+          timestamp: nowIso,
+          action: 'ALLOCATE_CAPITAL',
+          contractMethod: 'ZawiraTreasury.allocateCorporateUSDC()',
+          amountUsd: amt,
+          usycSharesDelta: 0,
+          navPriceUsd: get().treasuryYield.usycNavPriceUsd,
+          txHash,
+          note: `Allocated $${amt.toLocaleString()} from ${sourceLabel} (Own Corporate Funds · Zero client trust touched).`,
+        };
+
         set((s) => ({
           treasuryYield: {
             ...s.treasuryYield,
-            bucketASweptUsd: round2(s.treasuryYield.bucketASweptUsd + delta),
+            corporateLiquidUsdcUsd: round2(s.treasuryYield.corporateLiquidUsdcUsd + amt),
             bucketALastSweepAt: nowIso,
+            usycTxLog: [entry, ...s.treasuryYield.usycTxLog],
           },
           wormEndpointLogs: appendWormRecord(s.wormEndpointLogs, {
             endpoint: 'POST /v1/treasury/corporate-sweep',
             httpStatus: 200,
-            actorLabel: 'Zawira Corporate Treasury (Bucket A — Own Funds Only)',
-            entityRef: 'ACCT-1030-SWEEP',
-            railUsed: 'Delaware Master Reserve · Circle USYC / U.S. Treasury MMF (4.50% APY)',
+            actorLabel: 'Zawira Corporate Treasury (Bucket A — Own Funds)',
+            entityRef: entry.id,
+            railUsed: sourceLabel,
             coolingOffStatus: 'ZERO_CLIENT_FUNDS_TOUCHED',
             ledgerVarianceUsd: 0,
-            summary: `Weekly Bucket A sweep routed $${delta.toLocaleString()} of Zawira retained corporate fees into Tier 3 Delaware Master Reserve. Acct 4090 Client Float Yield remains $0.00.`,
+            summary: entry.note,
           }),
         }));
+
         return {
           ok: true,
           httpStatus: 200,
-          message: `Swept $${delta.toLocaleString()} of retained corporate fees (Acct 1030) to Tier 3 Delaware Master Reserve at 4.50% APY. Zero client trust funds touched.`,
+          message: `Allocated $${amt.toLocaleString()} corporate USDC from ${sourceLabel} into Bucket A USYC ATM desk.`,
         };
       },
 
+      mintCircleUsyc: (amountUsd) => {
+        const st = get().treasuryYield;
+        const amt = round2(Math.max(0, amountUsd));
+        if (amt <= 0) {
+          return { ok: false, message: 'Specify a USDC amount greater than $0 to mint USYC.' };
+        }
+        if (amt > st.corporateLiquidUsdcUsd) {
+          return {
+            ok: false,
+            message: `Insufficient liquid corporate USDC ($${st.corporateLiquidUsdcUsd.toLocaleString()} available). Allocate retained fees or seed Delaware reserve in Step 1 first.`,
+          };
+        }
+
+        const nav = st.usycNavPriceUsd;
+        const mintedShares = round4(amt / nav);
+        const nowIso = new Date().toISOString();
+        const txHash = computeDeterministicSha256(`MINT_USYC|${nowIso}|${amt}|${nav}`);
+        const entry: UsycAtmTxRecord = {
+          id: `USYC-MINT-${Date.now().toString().slice(-5)}`,
+          timestamp: nowIso,
+          action: 'MINT_USYC',
+          contractMethod: 'ApexUSYCTeller.depositToUSYC(uint256)',
+          amountUsd: amt,
+          usycSharesDelta: mintedShares,
+          navPriceUsd: nav,
+          txHash,
+          note: `Minted ${mintedShares.toLocaleString()} USYC shares @ $${nav.toFixed(4)} NAV (4.65% APY U.S. T-Bill Reserve).`,
+        };
+
+        set((s) => ({
+          treasuryYield: {
+            ...s.treasuryYield,
+            corporateLiquidUsdcUsd: round2(s.treasuryYield.corporateLiquidUsdcUsd - amt),
+            usycSharesHeld: round4(s.treasuryYield.usycSharesHeld + mintedShares),
+            usycPrincipalBasisUsd: round2(s.treasuryYield.usycPrincipalBasisUsd + amt),
+            bucketASweptUsd: round2(s.treasuryYield.bucketASweptUsd + amt),
+            bucketALastSweepAt: nowIso,
+            usycTxLog: [entry, ...s.treasuryYield.usycTxLog],
+          },
+          wormEndpointLogs: appendWormRecord(s.wormEndpointLogs, {
+            endpoint: 'POST /v1/treasury/usyc-atm',
+            httpStatus: 200,
+            actorLabel: 'ApexUSYCTeller (Circle USYC 24/7 ATM)',
+            entityRef: entry.id,
+            railUsed: 'Circle USYC · 24/7 Smart Contract ATM (4.65% APY)',
+            coolingOffStatus: 'BUCKET_A_OWN_CORPORATE_FUNDS',
+            ledgerVarianceUsd: 0,
+            summary: entry.note,
+          }),
+        }));
+
+        return {
+          ok: true,
+          httpStatus: 200,
+          message: `ApexUSYCTeller.depositToUSYC succeeded: Invested $${amt.toLocaleString()} corporate USDC -> ${mintedShares.toLocaleString()} Circle USYC shares @ $${nav.toFixed(4)} NAV.`,
+        };
+      },
+
+      accrueUsycYieldDays: (days) => {
+        const st = get().treasuryYield;
+        if (st.usycSharesHeld <= 0) {
+          return {
+            ok: false,
+            message: 'Mint Circle USYC shares in Step 2 before fast-forwarding T-Bill yield accrual.',
+          };
+        }
+
+        const oldNav = st.usycNavPriceUsd;
+        const factor = 1 + USYC_APY * (days / 365);
+        const newNav = round4(oldNav * factor);
+        const newValueUsd = round2(st.usycSharesHeld * newNav);
+        const totalAccruedYield = round2(Math.max(0, newValueUsd - st.usycPrincipalBasisUsd));
+        const nowIso = new Date().toISOString();
+        const txHash = computeDeterministicSha256(`ACCRUE_USYC|${nowIso}|${days}|${newNav}`);
+
+        const entry: UsycAtmTxRecord = {
+          id: `USYC-NAV-${Date.now().toString().slice(-5)}`,
+          timestamp: nowIso,
+          action: 'ACCRUE_TBILL',
+          contractMethod: `USYCOracle.updateNav(+${days}d @ 4.65% APY)`,
+          amountUsd: newValueUsd,
+          usycSharesDelta: 0,
+          navPriceUsd: newNav,
+          realizedYieldUsd: totalAccruedYield,
+          txHash,
+          note: `Fast-forwarded +${days} days T-Bill accrual: NAV $${oldNav.toFixed(4)} -> $${newNav.toFixed(4)}. Mark-to-market yield: $${totalAccruedYield.toLocaleString()}.`,
+        };
+
+        set((s) => ({
+          treasuryYield: {
+            ...s.treasuryYield,
+            usycNavPriceUsd: newNav,
+            usycAccruedDays: s.treasuryYield.usycAccruedDays + days,
+            usycTxLog: [entry, ...s.treasuryYield.usycTxLog],
+          },
+        }));
+
+        return {
+          ok: true,
+          httpStatus: 200,
+          message: `+${days} Days Circle USYC T-Bill Accrual applied: NAV updated to $${newNav.toFixed(4)} (Accrued Yield = $${totalAccruedYield.toLocaleString()}).`,
+        };
+      },
+
+      redeemUsycToUsdc: () => {
+        const st = get().treasuryYield;
+        if (st.usycSharesHeld <= 0) {
+          return { ok: false, message: 'No Circle USYC shares currently held to redeem.' };
+        }
+
+        const sharesBurned = st.usycSharesHeld;
+        const nav = st.usycNavPriceUsd;
+        const redeemedGrossUsd = round2(sharesBurned * nav);
+        const principalBasisUsd = st.usycPrincipalBasisUsd;
+        const realizedYieldUsd = round2(Math.max(0, redeemedGrossUsd - principalBasisUsd));
+        const nowIso = new Date().toISOString();
+        const txHash = computeDeterministicSha256(
+          `REDEEM_USYC|${nowIso}|${redeemedGrossUsd}|${realizedYieldUsd}`
+        );
+        const redeemRef = `USYC-RDM-${Math.floor(1000 + Math.random() * 8999)}`;
+
+        const entry: UsycAtmTxRecord = {
+          id: redeemRef,
+          timestamp: nowIso,
+          action: 'REDEEM_USYC',
+          contractMethod: 'ApexUSYCTeller.redeemFromUSYC(uint256)',
+          amountUsd: redeemedGrossUsd,
+          usycSharesDelta: -sharesBurned,
+          navPriceUsd: nav,
+          realizedYieldUsd,
+          txHash,
+          note: `Burned ${sharesBurned.toLocaleString()} USYC -> $${redeemedGrossUsd.toLocaleString()} liquid corporate USDC ($${principalBasisUsd.toLocaleString()} principal + $${realizedYieldUsd.toLocaleString()} realized yield to Acct 4080).`,
+        };
+
+        if (realizedYieldUsd > 0) {
+          const journal = buildUsycYieldRedemptionJournal({
+            id: `jrn-usyc-${Date.now()}`,
+            ref: redeemRef,
+            realizedYieldUsd,
+            txHash,
+            description: `Bucket A Circle USYC 24/7 ATM Redemption (${redeemRef}): Realized Corporate Treasury Yield $${realizedYieldUsd.toFixed(2)} credited to Acct 1030 / Acct 4080 (Acct 4090 Client Yield remains $0.00).`,
+          });
+          useZawiraStore.setState((s) => ({
+            journals: [journal, ...s.journals],
+          }));
+        }
+
+        set((s) => ({
+          treasuryYield: {
+            ...s.treasuryYield,
+            corporateLiquidUsdcUsd: round2(s.treasuryYield.corporateLiquidUsdcUsd + redeemedGrossUsd),
+            usycSharesHeld: 0,
+            usycPrincipalBasisUsd: 0,
+            usycAccruedDays: 0,
+            usycTotalRealizedYieldUsd: round2(
+              s.treasuryYield.usycTotalRealizedYieldUsd + realizedYieldUsd
+            ),
+            bucketALastSweepAt: nowIso,
+            usycTxLog: [entry, ...s.treasuryYield.usycTxLog],
+          },
+          wormEndpointLogs: appendWormRecord(s.wormEndpointLogs, {
+            endpoint: 'POST /v1/treasury/usyc-atm',
+            httpStatus: 200,
+            actorLabel: 'ApexUSYCTeller (24/7 Instant Redemption)',
+            entityRef: redeemRef,
+            railUsed: 'Circle USYC -> Liquid Corporate USDC (24/7 ATM)',
+            coolingOffStatus: 'ACCT_4080_CORPORATE_YIELD_ONLY',
+            ledgerVarianceUsd: 0,
+            summary: entry.note,
+          }),
+        }));
+
+        return {
+          ok: true,
+          httpStatus: 200,
+          message: `24/7 ATM Redemption Complete (${redeemRef}): $${redeemedGrossUsd.toLocaleString()} USDC returned ($${realizedYieldUsd.toLocaleString()} yield posted to Acct 1030 / Acct 4080; Acct 4090 = $0.00).`,
+        };
+      },
+
+      runWeeklyCorporateSweep: (availableProfitUsd) => {
+        const sweepable = round2(Math.max(0, availableProfitUsd));
+        const delta = sweepable > 0 ? sweepable : 12_500;
+        const alloc = get().allocateCorporateCapital(delta, 'Retained Corporate Fees (Acct 1030)');
+        if (!alloc.ok) return alloc;
+        return get().mintCircleUsyc(delta);
+      },
+
+      // =========================================================================
+      // BUCKET B: PHASE 2/3 CLIENT FLOAT & MORPHO LENDING VAULT ON ARC
+      // =========================================================================
       setBucketBSimulatorEnabled: (enabled) => {
         set((s) => ({
           treasuryYield: {
             ...s.treasuryYield,
             bucketBSimulatorEnabled: enabled,
-            bucketBCircuitBreakerTripped: enabled ? s.treasuryYield.bucketBCircuitBreakerTripped : false,
+            bucketBCircuitBreakerTripped: enabled
+              ? s.treasuryYield.bucketBCircuitBreakerTripped
+              : false,
             bucketBDepegPriceUsd: enabled ? s.treasuryYield.bucketBDepegPriceUsd : 1.0,
           },
         }));
@@ -806,33 +1082,187 @@ export const useOperationsStore = create<OperationsStoreState>()(
         }));
       },
 
-      triggerBucketBAtomicRecall: () => {
-        const recallSec = 38;
+      deployFloatToMorphoVault: () => {
+        const st = get().treasuryYield;
+        if (!st.bucketBSimulatorEnabled) {
+          return { ok: false, message: 'Bucket B Phase 2/3 simulator is locked OFF.' };
+        }
+        if (st.bucketBCircuitBreakerTripped) {
+          return {
+            ok: false,
+            message:
+              'DEPLOYMENT BLOCKED: Chainlink DON USDC De-Peg Circuit Breaker is tripped ($0.994). Reset circuit breaker before deploying.',
+          };
+        }
+
+        const capRatio = st.bucketBGovernanceCap === 'PHASE_2_40_60' ? 0.4 : 0.8;
+        const targetDeployUsd = round2(st.bucketBTvlUsd * capRatio);
+        const sharePrice = st.morphoSharePriceUsd;
+        const mintedShares = round4(targetDeployUsd / sharePrice);
+        const nowIso = new Date().toISOString();
+        const txHash = computeDeterministicSha256(
+          `MORPHO_DEPOSIT|${nowIso}|${targetDeployUsd}|${sharePrice}`
+        );
+
+        const entry: MorphoVaultTxRecord = {
+          id: `MRPH-DEP-${Date.now().toString().slice(-5)}`,
+          timestamp: nowIso,
+          action: 'DEPLOY_MORPHO',
+          vaultMethod: 'MorphoArcVault.deposit(uint256,address) [ERC-4626]',
+          amountUsd: targetDeployUsd,
+          sharePriceUsd: sharePrice,
+          utilizationPct: 82,
+          txHash,
+          note: `Deployed $${targetDeployUsd.toLocaleString()} (${Math.round(capRatio * 100)}% Cap) into Morpho ERC-4626 Vault on Arc; $${round2(st.bucketBTvlUsd - targetDeployUsd).toLocaleString()} kept in liquid settlement buffer.`,
+        };
+
         set((s) => ({
           treasuryYield: {
             ...s.treasuryYield,
+            morphoDepositedUsd: targetDeployUsd,
+            morphoSharesHeld: mintedShares,
+            morphoUtilizationPct: 82,
+            morphoTxLog: [entry, ...s.treasuryYield.morphoTxLog],
+          },
+        }));
+
+        return {
+          ok: true,
+          message: `Deployed $${targetDeployUsd.toLocaleString()} (${Math.round(capRatio * 100)}% Governed Cap) to Morpho ERC-4626 Vault on Arc @ 5.05% APY.`,
+        };
+      },
+
+      accrueMorphoInterest30d: () => {
+        const st = get().treasuryYield;
+        if (st.morphoDepositedUsd <= 0 || st.morphoSharesHeld <= 0) {
+          return {
+            ok: false,
+            message: 'Deploy eligible float to the Morpho Vault first before simulating lending interest.',
+          };
+        }
+        if (st.bucketBCircuitBreakerTripped) {
+          return {
+            ok: false,
+            message: 'Vault paused by Chainlink USDC De-Peg Circuit Breaker.',
+          };
+        }
+
+        const oldSharePrice = st.morphoSharePriceUsd;
+        const newSharePrice = round4(oldSharePrice * (1 + MORPHO_APY * (30 / 365)));
+        const currentValueUsd = round2(st.morphoSharesHeld * newSharePrice);
+        const accruedYieldUsd = round2(Math.max(0, currentValueUsd - st.morphoDepositedUsd));
+        const nowIso = new Date().toISOString();
+        const txHash = computeDeterministicSha256(
+          `MORPHO_ACCRUE|${nowIso}|${newSharePrice}|${accruedYieldUsd}`
+        );
+
+        const entry: MorphoVaultTxRecord = {
+          id: `MRPH-YLD-${Date.now().toString().slice(-5)}`,
+          timestamp: nowIso,
+          action: 'ACCRUE_MORPHO',
+          vaultMethod: 'MorphoArcVault.accrueInterest(+30d @ 5.05% APY)',
+          amountUsd: accruedYieldUsd,
+          sharePriceUsd: newSharePrice,
+          utilizationPct: 82,
+          txHash,
+          note: `Borrower utilization 82% · Share price $${oldSharePrice.toFixed(4)} -> $${newSharePrice.toFixed(4)} · Yield = max(0, $${currentValueUsd.toLocaleString()} - $${st.morphoDepositedUsd.toLocaleString()}) = $${accruedYieldUsd.toLocaleString()}.`,
+        };
+
+        set((s) => ({
+          treasuryYield: {
+            ...s.treasuryYield,
+            morphoSharePriceUsd: newSharePrice,
+            morphoAccruedDays: s.treasuryYield.morphoAccruedDays + 30,
+            morphoUtilizationPct: 82,
+            morphoTxLog: [entry, ...s.treasuryYield.morphoTxLog],
+          },
+        }));
+
+        return {
+          ok: true,
+          message: `Simulated +30d Morpho Lending Interest @ 5.05% APY (82% utilization): Share price $${newSharePrice.toFixed(4)}, Segregated Accrued Yield = $${accruedYieldUsd.toLocaleString()}.`,
+        };
+      },
+
+      triggerBucketBAtomicRecall: () => {
+        const st = get().treasuryYield;
+        const recalledPrincipal =
+          st.morphoDepositedUsd > 0
+            ? st.morphoDepositedUsd
+            : round2(st.bucketBTvlUsd * (st.bucketBGovernanceCap === 'PHASE_2_40_60' ? 0.4 : 0.8));
+        const recalledGross =
+          st.morphoSharesHeld > 0
+            ? round2(st.morphoSharesHeld * st.morphoSharePriceUsd)
+            : recalledPrincipal;
+        const recallSec = 38;
+        const nowIso = new Date().toISOString();
+        const txHash = computeDeterministicSha256(`MORPHO_RECALL|${nowIso}|${recalledGross}`);
+
+        const entry: MorphoVaultTxRecord = {
+          id: `MRPH-RCL-${Date.now().toString().slice(-5)}`,
+          timestamp: nowIso,
+          action: 'ATOMIC_RECALL',
+          vaultMethod: 'ApexTreasury.atomicRecallFromMorpho() -> ApexEscrow.sol',
+          amountUsd: recalledGross,
+          sharePriceUsd: st.morphoSharePriceUsd,
+          utilizationPct: 0,
+          txHash,
+          note: `Milestone settlement triggered: Redeemed 100% of lent principal ($${recalledPrincipal.toLocaleString()}) back to ApexEscrow.sol in ${recallSec}s (<60s SLA).`,
+        };
+
+        set((s) => ({
+          treasuryYield: {
+            ...s.treasuryYield,
+            morphoDepositedUsd: 0,
+            morphoSharesHeld: 0,
+            morphoSharePriceUsd: 1.0,
+            morphoAccruedDays: 0,
             bucketBLastAtomicRecallSec: recallSec,
-            bucketBLastRecallAt: new Date().toISOString(),
+            bucketBLastRecallAt: nowIso,
+            morphoTxLog: [entry, ...s.treasuryYield.morphoTxLog],
           },
         }));
         return {
           ok: true,
-          message: `Atomic Milestone Recall executed in ${recallSec}s (<60s SLA): 100% principal returned from ApexTreasury.sol back to ApexEscrow.sol.`,
+          message: `Atomic Morpho Recall executed in ${recallSec}s (<60s SLA): 100% of lent principal ($${recalledPrincipal.toLocaleString()}) returned to ApexEscrow.sol.`,
         };
       },
 
       triggerBucketBDepegBreaker: () => {
+        const st = get().treasuryYield;
+        const evacuatedUsd = st.morphoDepositedUsd;
+        const nowIso = new Date().toISOString();
+        const txHash = computeDeterministicSha256(`DEPEG_EVAC|${nowIso}|0.994|${evacuatedUsd}`);
+
+        const entry: MorphoVaultTxRecord = {
+          id: `MRPH-EMG-${Date.now().toString().slice(-5)}`,
+          timestamp: nowIso,
+          action: 'EMERGENCY_EVACUATION',
+          vaultMethod: 'EmergencyGuardian.evacuateOneWayToLiquidReserves() [Timelock-Exempt]',
+          amountUsd: evacuatedUsd,
+          sharePriceUsd: 0.994,
+          utilizationPct: 0,
+          txHash,
+          note: `Chainlink DON De-Peg Breaker Tripped (USDC = $0.994, >0.5% deviation): Halted all Morpho/USYC deployments & evacuated $${evacuatedUsd.toLocaleString()} back to liquid reserves.`,
+        };
+
         set((s) => ({
           treasuryYield: {
             ...s.treasuryYield,
             bucketBCircuitBreakerTripped: true,
             bucketBDepegPriceUsd: 0.994,
+            morphoDepositedUsd: 0,
+            morphoSharesHeld: 0,
+            morphoSharePriceUsd: 1.0,
+            morphoUtilizationPct: 0,
+            morphoAccruedDays: 0,
+            morphoTxLog: [entry, ...s.treasuryYield.morphoTxLog],
           },
         }));
         return {
           ok: true,
           message:
-            'CHAINLINK DON CIRCUIT BREAKER TRIPPED (USDC = $0.994, >0.5% de-peg): New deployments halted; one-way Emergency Guardian evacuation back to liquid reserves executed.',
+            'CHAINLINK DON CIRCUIT BREAKER TRIPPED (USDC = $0.994, >0.5% deviation): New Morpho/USYC deployments halted; Timelock-Exempt Emergency Guardian one-way evacuation executed.',
         };
       },
 
@@ -842,6 +1272,7 @@ export const useOperationsStore = create<OperationsStoreState>()(
             ...s.treasuryYield,
             bucketBCircuitBreakerTripped: false,
             bucketBDepegPriceUsd: 1.0,
+            morphoUtilizationPct: 82,
           },
         }));
       },

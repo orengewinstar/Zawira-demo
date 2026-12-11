@@ -44,7 +44,7 @@ export interface WhitelistedBankAccount {
   branchCode: string;
   swiftCode: string;
   addedAtMs: number;
-  coolingOffEndsAtMs: number; // 0 = unlocked; > Date.now() = 24h lock active
+  coolingOffEndsAtMs: number;
   isDefault: boolean;
   verifiedAgainstCr12: boolean;
   directorAlertDispatched: boolean;
@@ -75,7 +75,8 @@ export type WormApiEndpoint =
   | 'POST /v1/payouts/withdraw'
   | 'POST /v1/bank-accounts/whitelist'
   | 'POST /v1/treasury/auto-sweep'
-  | 'POST /v1/treasury/corporate-sweep';
+  | 'POST /v1/treasury/corporate-sweep'
+  | 'POST /v1/treasury/usyc-atm';
 
 export interface WormEndpointAuditRecord {
   id: string;
@@ -93,13 +94,45 @@ export interface WormEndpointAuditRecord {
 
 export type BucketBGovernanceCap = 'PHASE_2_40_60' | 'PHASE_3_80_20';
 
+export interface UsycAtmTxRecord {
+  id: string;
+  timestamp: string;
+  action: 'ALLOCATE_CAPITAL' | 'MINT_USYC' | 'ACCRUE_TBILL' | 'REDEEM_USYC';
+  contractMethod: string;
+  amountUsd: number;
+  usycSharesDelta: number;
+  navPriceUsd: number;
+  realizedYieldUsd?: number;
+  txHash: string;
+  note: string;
+}
+
+export interface MorphoVaultTxRecord {
+  id: string;
+  timestamp: string;
+  action: 'DEPLOY_MORPHO' | 'ACCRUE_MORPHO' | 'ATOMIC_RECALL' | 'EMERGENCY_EVACUATION';
+  vaultMethod: string;
+  amountUsd: number;
+  sharePriceUsd: number;
+  utilizationPct: number;
+  txHash: string;
+  note: string;
+}
+
 export interface AdminTreasuryYieldState {
-  // Bucket A — Active Phase 1 Corporate Treasury (Own Retained Fees ONLY)
+  // Bucket A — Active Phase 1 Corporate Treasury (Circle USYC 24/7 ATM · Own Funds ONLY)
   bucketASweptUsd: number;
   bucketALastSweepAt: string | null;
-  bucketAAnnualizedApyPct: number;
+  bucketAAnnualizedApyPct: number; // 4.65% APY
+  corporateLiquidUsdcUsd: number;
+  usycSharesHeld: number;
+  usycNavPriceUsd: number;
+  usycPrincipalBasisUsd: number;
+  usycAccruedDays: number;
+  usycTotalRealizedYieldUsd: number;
+  usycTxLog: UsycAtmTxRecord[];
 
-  // Bucket B — Phase 2/3 Client Float Yield Simulator (LOCKED OFF in Phase 1)
+  // Bucket B — Phase 2/3 Client Float Yield & Morpho Lending Vault Simulator (LOCKED OFF in Phase 1)
   bucketBSimulatorEnabled: boolean;
   bucketBGovernanceCap: BucketBGovernanceCap;
   bucketBTvlUsd: number;
@@ -107,6 +140,14 @@ export interface AdminTreasuryYieldState {
   bucketBDepegPriceUsd: number;
   bucketBLastAtomicRecallSec: number | null;
   bucketBLastRecallAt: string | null;
+
+  // Morpho ERC-4626 Lending Vault on Arc (Stage 1 of Bucket B Preview)
+  morphoDepositedUsd: number;
+  morphoSharesHeld: number;
+  morphoSharePriceUsd: number;
+  morphoUtilizationPct: number;
+  morphoAccruedDays: number;
+  morphoTxLog: MorphoVaultTxRecord[];
 }
 
 export type Phase23RefundChoice = 'RETAIN_USD' | 'REVERSE_OFFRAMP_KES';

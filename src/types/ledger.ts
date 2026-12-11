@@ -16,6 +16,7 @@ export type AccountCode =
   | '4010' // FX Spread Share Revenue
   | '4020' // B2B Escrow Workflow Revenue
   | '4030' // Dispute Arbitration Neutrality Revenue
+  | '4080' // Corporate Treasury Yield Revenue (Bucket A — Circle USYC, Own Funds)
   | '4090' // Client Float Yield Revenue (LOCKED $0.00 Phase 1 VASP)
   | '5010' // KE Bank/PSP Trust Rail Cost ($50)
   | '5020' // Asia/UAE OTC Payout Rail Cost ($50)
@@ -55,7 +56,8 @@ export interface JournalEntry {
     | 'COMPLIANCE_QUARANTINE_RESOLUTION'
     | 'PARTIAL_FUNDING_PREVIEW'
     | 'CORPORATE_CASHOUT'
-    | 'IDLE_TRUST_AUTO_SWEEP';
+    | 'IDLE_TRUST_AUTO_SWEEP'
+    | 'CORPORATE_USYC_YIELD_REDEMPTION';
   description: string;
   lines: JournalLine[];
   totalDebitsUsd: number;

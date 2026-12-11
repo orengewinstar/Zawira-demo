@@ -109,6 +109,12 @@ export const CHART_OF_ACCOUNTS: Record<AccountCode, AccountDefinition> = {
     category: 'REVENUE',
     normalBalance: 'CREDIT',
   },
+  '4080': {
+    code: '4080',
+    name: 'Corporate Treasury Yield Revenue (Bucket A — Circle USYC)',
+    category: 'REVENUE',
+    normalBalance: 'CREDIT',
+  },
   '4090': {
     code: '4090',
     name: 'Client Escrow Float Yield Revenue (Phase 1 VASP Fence: $0)',
