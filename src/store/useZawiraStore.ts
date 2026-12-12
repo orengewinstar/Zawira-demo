@@ -828,6 +828,8 @@ export const useZawiraStore = create<ZawiraStoreState>()(
             Math.round(deltaMs / 1000)
           );
         }
+
+        const newNowMs = Date.now() + nextOffset;
         set((s) => ({
           virtualTimeOffsetMs: nextOffset,
           lastBannerMessage: `Demo clock fast-forwarded ${label}.`,
@@ -837,11 +839,36 @@ export const useZawiraStore = create<ZawiraStoreState>()(
               title: `Time Fast-Forward (${label})`,
               message: `Virtual clock advanced by ${label}. Deadlines updated immediately.`,
               severity: 'info',
-              timestamp: new Date(Date.now() + nextOffset).toISOString(),
+              timestamp: new Date(newNowMs).toISOString(),
             },
             ...s.notifications,
           ],
         }));
+
+        // Automatically release uncontested INSPECTION_WINDOW orders whose 48-72h timer just expired
+        // (DISPUTED_MULTISIG orders have timersFrozen = true and are never touched)
+        const expiredInspectionOrders = get().orders.filter(
+          (o) =>
+            o.state === TradeState.INSPECTION_WINDOW &&
+            !o.timersFrozen &&
+            Boolean(o.inspectionDeadlineMs) &&
+            newNowMs >= (o.inspectionDeadlineMs as number)
+        );
+
+        const autoReleasedRefs: string[] = [];
+        for (const expOrder of expiredInspectionOrders) {
+          const res = await get().confirmDeliveryAndRelease(expOrder.id);
+          if (res.ok) {
+            autoReleasedRefs.push(expOrder.orderRef);
+          }
+        }
+
+        if (autoReleasedRefs.length > 0) {
+          const summary = `Fast-forwarded ${label} — auto-released uncontested inspection window: ${autoReleasedRefs.join(', ')} -> SETTLED_RELEASED ($0.00 variance).`;
+          set({ lastBannerMessage: summary });
+          return { ok: true, message: summary };
+        }
+
         return { ok: true, message: `Fast-forwarded ${label}.` };
       },
 
