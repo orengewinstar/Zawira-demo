@@ -145,6 +145,7 @@ export function FundWalletPage() {
       activeAt: 'STEP_1',
       doneAt: ['STEP_2', 'STEP_3', 'STEP_4', 'DONE', 'BLOCKED'],
       failed: false,
+      isPhase2Preview: false,
     },
     {
       id: 2,
@@ -153,6 +154,7 @@ export function FundWalletPage() {
       activeAt: 'STEP_2',
       doneAt: ['STEP_3', 'STEP_4', 'DONE', 'BLOCKED'],
       failed: false,
+      isPhase2Preview: false,
     },
     {
       id: 3,
@@ -164,6 +166,7 @@ export function FundWalletPage() {
       activeAt: 'STEP_3',
       doneAt: ['STEP_4', 'DONE'],
       failed: phase === 'BLOCKED',
+      isPhase2Preview: false,
     },
     {
       id: 4,
@@ -175,6 +178,7 @@ export function FundWalletPage() {
       activeAt: 'STEP_4',
       doneAt: ['DONE'],
       failed: false,
+      isPhase2Preview: true,
     },
   ];
 
@@ -471,15 +475,22 @@ export function FundWalletPage() {
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-[#18181B]">
-                        {step.id}. {step.title}
+                      <span className="font-semibold text-[#18181B] flex flex-wrap items-center gap-2">
+                        <span>
+                          {step.id}. {step.title}
+                        </span>
+                        {step.isPhase2Preview && (
+                          <span className="text-[10px] font-medium uppercase tracking-wide bg-stone-200/80 text-stone-700 px-2 py-0.5 rounded">
+                            Phase 2 Preview
+                          </span>
+                        )}
                       </span>
                       {step.failed ? (
-                        <Ban className="h-4 w-4 text-[#BE123C]" />
+                        <Ban className="h-4 w-4 text-[#BE123C] shrink-0" />
                       ) : isDone ? (
-                        <CheckCircle2 className="h-4 w-4 text-[#0F5132]" />
+                        <CheckCircle2 className="h-4 w-4 text-[#0F5132] shrink-0" />
                       ) : isActive ? (
-                        <Loader2 className="h-4 w-4 animate-spin text-[#18181B]" />
+                        <Loader2 className="h-4 w-4 animate-spin text-[#18181B] shrink-0" />
                       ) : null}
                     </div>
                     <p
@@ -489,6 +500,15 @@ export function FundWalletPage() {
                     >
                       {step.detail}
                     </p>
+                    {step.isPhase2Preview && (
+                      <div className="mt-2 bg-stone-100 border border-stone-200 rounded-md px-2.5 py-1.5 text-[11px] leading-snug text-stone-600">
+                        <strong className="font-semibold text-[#0F5132]">
+                          Phase 2 Licensed Flow (Demo Preview):
+                        </strong>{' '}
+                        Phase 1 pre-license keeps KES in 1st-name bank trust per invoice and
+                        converts via licensed OTC rails only at payout release.
+                      </div>
+                    )}
                   </li>
                 );
               })}
