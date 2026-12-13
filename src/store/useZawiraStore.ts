@@ -200,6 +200,7 @@ interface ZawiraStoreState {
   demoUsdcBalanceUsd: number;
   isOnchainBusy: boolean;
   lastBannerMessage: string | null;
+  showArchitectureLabels: boolean;
 
   // Auth & Account Actions
   getCurrentBusiness: () => BusinessAccount | null;
@@ -226,6 +227,7 @@ interface ZawiraStoreState {
   setQuoteDraft: (draft: QuoteDraftFromLanding) => void;
   updateKybProfile: (patch: Partial<CorporateKybProfile>) => void;
   setBannerMessage: (msg: string | null) => void;
+  setShowArchitectureLabels: (show: boolean) => void;
 
   connectWallet: () => Promise<ActionFeedback>;
   switchToSimulatedMode: () => void;
@@ -328,6 +330,7 @@ export const useZawiraStore = create<ZawiraStoreState>()(
       notifications: initialSeed.notifications,
       warRoomTickets: [],
       sanctionedOrderIds: {},
+      showArchitectureLabels: false,
       quoteDraft: {
         principalUsd: 50_000,
         corridor: 'KE_CN',
@@ -907,6 +910,7 @@ export const useZawiraStore = create<ZawiraStoreState>()(
           warRoomTickets: [],
           sanctionedOrderIds: {},
           demoUsdcBalanceUsd: 125_000,
+          showArchitectureLabels: false,
           lastBannerMessage: 'Demo reset to clean Phase 1 baseline ($0.00 ledger variance).',
         });
       },
@@ -2043,6 +2047,8 @@ export const useZawiraStore = create<ZawiraStoreState>()(
         return { ok: true, message: 'Quarantine resolved.' };
       },
 
+      setShowArchitectureLabels: (show) => set({ showArchitectureLabels: show }),
+
       raiseWarRoomTicket: (subject, orderRef) => {
         const nowIso = new Date(get().getNowMs()).toISOString();
         const ticket: WarRoomTicket = {
@@ -2079,6 +2085,7 @@ export const useZawiraStore = create<ZawiraStoreState>()(
         warRoomTickets: state.warRoomTickets,
         sanctionedOrderIds: state.sanctionedOrderIds,
         quoteDraft: state.quoteDraft,
+        showArchitectureLabels: state.showArchitectureLabels,
         demoUsdcBalanceUsd: state.demoUsdcBalanceUsd,
       }),
     }

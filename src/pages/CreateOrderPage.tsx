@@ -48,6 +48,7 @@ export const CreateOrderPage: React.FC = () => {
   const getNowMs = useZawiraStore((s) => s.getNowMs);
   const kybProfile = useZawiraStore((s) => s.kybProfile);
   const isOnchainBusy = useZawiraStore((s) => s.isOnchainBusy);
+  const showArchitectureLabels = useZawiraStore((s) => s.showArchitectureLabels);
 
   const currentBusiness =
     authSession?.kind === 'BUSINESS'

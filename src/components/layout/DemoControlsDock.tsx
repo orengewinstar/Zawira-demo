@@ -11,6 +11,7 @@ import {
   ChevronDown,
   ChevronUp,
   Compass,
+  Eye,
   ExternalLink,
   Fuel,
   Landmark,
@@ -53,7 +54,7 @@ const VC_TOUR_STEPS: VcTourStep[] = [
     id: 'step-fund',
     number: 2,
     title: 'Add Funds via 1st-Name vIBAN',
-    subtitle: 'NCBA / Equity RTGS, Daraja cap & TRM screening',
+    subtitle: 'Tier-1 RTGS, Daraja cap & TRM screening',
     route: '/app/fund-wallet',
   },
   {
@@ -153,8 +154,9 @@ export const DemoControlsDock: React.FC = () => {
   const fastForwardTime = useZawiraStore((s) => s.fastForwardTime);
   const resetDemo = useZawiraStore((s) => s.resetDemo);
   const setBannerMessage = useZawiraStore((s) => s.setBannerMessage);
+  const showArchitectureLabels = useZawiraStore((s) => s.showArchitectureLabels);
+  const setShowArchitectureLabels = useZawiraStore((s) => s.setShowArchitectureLabels);
 
-  // FR-11 Operations Store Controls
   const idleTrustDays = useOperationsStore((s) => s.idleTrustDays);
   const kepssAfterHoursSim = useOperationsStore((s) => s.kepssAfterHoursSim);
   const setIdleTrustDays = useOperationsStore((s) => s.setIdleTrustDays);
@@ -163,7 +165,6 @@ export const DemoControlsDock: React.FC = () => {
   const toggleKepssAfterHours = useOperationsStore((s) => s.toggleKepssAfterHours);
   const resetOperationsState = useOperationsStore((s) => s.resetOperationsState);
 
-  // Apex Trade Score Presenter Boost
   const boostToPrimeActive = useTradeScoreStore((s) => s.boostToPrimeActive);
   const enablePrimeBoost = useTradeScoreStore((s) => s.enablePrimeBoost);
   const resetPrimeBoost = useTradeScoreStore((s) => s.resetPrimeBoost);
@@ -482,6 +483,40 @@ export const DemoControlsDock: React.FC = () => {
                     </a>
                   </div>
                 </div>
+
+                {/* Investor / Architecture Labels Pitch Toggle (default OFF) */}
+                <button
+                  type="button"
+                  onClick={() => setShowArchitectureLabels(!showArchitectureLabels)}
+                  className={`w-full rounded-xl border px-3 py-2.5 flex items-center justify-between gap-2 text-left transition-colors ${
+                    showArchitectureLabels
+                      ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#0F5132]'
+                      : 'bg-[#FAF9F6] border-[#E7E5DF] text-[#18181B] hover:bg-[#F7F5F0]'
+                  }`}
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    <Eye className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">
+                      <span className="block text-[11px] font-semibold">
+                        Investor / Architecture Labels
+                      </span>
+                      <span className="block text-[10px] text-[#57534E] truncate">
+                        {showArchitectureLabels
+                          ? 'Illustrative rails shown on /app/orders/new'
+                          : 'Off · Clean institutional rail copy'}
+                      </span>
+                    </span>
+                  </span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold shrink-0 border ${
+                      showArchitectureLabels
+                        ? 'bg-[#0F5132] text-white border-[#0F5132]'
+                        : 'bg-white text-[#57534E] border-[#D6D3CB]'
+                    }`}
+                  >
+                    {showArchitectureLabels ? 'ON' : 'OFF'}
+                  </span>
+                </button>
 
                 {/* 6-Step Guided VC Walkthrough Checklist */}
                 <div className="space-y-2">

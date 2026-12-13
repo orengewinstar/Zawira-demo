@@ -13,8 +13,8 @@ import {
 } from 'lucide-react';
 import { BrandLogo } from '@/components/layout/BrandLogo';
 import { CorridorParallaxBackdrop } from '@/components/landing/CorridorParallaxBackdrop';
-import { CorridorQuoteWidget } from '@/components/landing/CorridorQuoteWidget';
 import { RequestCallModal } from '@/components/landing/RequestCallModal';
+import { SettlementSnapshotCard } from '@/components/landing/SettlementSnapshotCard';
 import { CONTRACT_ADDRESSES, getExplorerAddressUrl } from '@/config/contracts';
 import { useZawiraStore } from '@/store/useZawiraStore';
 
@@ -35,45 +35,45 @@ const PRIMITIVES: {
     label: '1st-Name Kenyan Trust Accounts',
     headline: 'Segregated Tier-1 Corporate Sub-Accounts — Never Pooled',
     summary:
-      'Every KYB-verified Kenyan importer receives a dedicated 1st-name trust sub-account at NCBA, Equity, Family Bank, KCB, or Stanbic funded via corporate RTGS or PesaLink. Zero retail co-mingling.',
+      'Every KYB-verified Kenyan importer receives a dedicated 1st-name trust sub-account funded via corporate RTGS or PesaLink. Zero retail co-mingling.',
     bullets: [
       'Corporate RTGS & PesaLink rails built for $10k–$500k+ trade invoices at 0.00% deposit fee',
-      'M-Pesa Daraja 3.0 strictly capped at <= KES 250,000/tx (ancillary fees only)',
+      'Mobile money strictly capped for ancillary fees only — never for large trade principal',
       'Zero-Custody Compliant Concierge aligned with Kenya VASP Act No. 20 of 2025',
     ],
-    metricLabel: 'Client Float Yield (Bucket B)',
-    metricValue: '$0.00 (VASP Ring-Fenced)',
-    badge: 'NCBA · Equity · Family · KCB · Stanbic',
+    metricLabel: 'Trust Custody Model',
+    metricValue: '100% Client-Owned & Ring-Fenced',
+    badge: 'Tier-1 Kenyan Bank Trust Custody',
   },
   {
     id: 'dual',
     label: 'Dual-Mode B2B Settlement',
     headline: 'Protected Escrow for New Factories. Direct Repeat for Trusted Suppliers.',
     summary:
-      'Lock funds in Mode 2 Protected Trade Escrow until physical cargo verification for new suppliers, then switch in one click to Mode 1 Direct Repeat or 0.00% Closed-Loop Network transfers.',
+      'Lock funds in Protected Trade Escrow until physical cargo verification for new suppliers, then switch in one click inside your corporate portal to Direct Repeat or Closed-Loop Network transfers.',
     bullets: [
-      'Mode 2 Protected Trade Escrow: 1.25% all-in blended fee (0.75% FX + 0.50% Escrow)',
-      'Mode 1 Direct Repeat Settlement: 0.90% all-in FX, $0 escrow fee, 15–120 min onshore payout',
-      'Anti-WhatsApp-Hijack Maker-Checker RBAC enforced on all orders > $5,000',
+      'Protected Trade Escrow: funds release strictly upon verified origin or port milestones',
+      'Direct Repeat Settlement: fast 15–120 minute onshore payouts for established suppliers',
+      'Anti-WhatsApp-Hijack Maker-Checker RBAC enforced on all high-value corporate orders',
     ],
     metricLabel: 'Repeat Settlement SLA',
     metricValue: '15–120 Minutes',
-    badge: 'Mode 2 (1.25%) + Mode 1 (0.90%)',
+    badge: 'Direct Repeat + Protected Escrow',
   },
   {
     id: 'rfq',
     label: 'Multi-OTC RFQ Engine',
-    headline: '15-Minute Rate Lock Across Competing Licensed OTC Desks',
+    headline: '15-Minute Rate Lock Across Competing Licensed Liquidity Desks',
     summary:
-      'Simultaneously polls 3+ licensed East Africa on-ramps and 3+ regulated Asia/UAE off-ramps, routing every invoice to the lowest institutional wholesale liquidity bid.',
+      'Simultaneously polls competing licensed East Africa on-ramps and regulated Asia/UAE off-ramps inside the authenticated portal, routing every invoice to the best institutional liquidity bid.',
     bullets: [
-      'East Africa: Yellow Card Wholesale, HoneyCoin Treasury, SCRYPT Institutional',
-      'China / UAE: HashKey (HK SFC), StraitsX (SG MAS), Fuze / Rain / BitOasis (Dubai VARA)',
-      'Deterministic 15-minute FX lock protects CFO budgets while corporate RTGS clears',
+      'Competing licensed wholesale desks across East Africa, Greater China, Singapore & Dubai',
+      'Deterministic 15-minute FX rate lock protects CFO budgets while corporate RTGS clears',
+      'Full itemized KRA eTIMS / IDF 2026 tax visibility before execution',
     ],
     metricLabel: 'Rate Protection',
     metricValue: '15-Minute Guaranteed Lock',
-    badge: 'HK SFC · SG MAS · Dubai VARA',
+    badge: 'SFC · MAS · VARA Regulated Rails',
   },
   {
     id: 'physical',
@@ -93,9 +93,9 @@ const PRIMITIVES: {
   {
     id: 'supplier',
     label: 'No-Touch Supplier Trust Link',
-    headline: 'verify.zawira.com — Zero Login, Zero App, Zero Crypto Jargon',
+    headline: 'verify.zawira.com — Zero Login, Zero App, Zero Friction',
     summary:
-      'Chinese and Emirati factories never install a wallet or touch digital assets. They open a localized read-only proof-of-funds link in Mandarin, Arabic, Turkish, or English before shipping.',
+      'Chinese, Emirati, and regional factories never install an app or register an account. They open a localized read-only proof-of-funds link in Mandarin, Arabic, Turkish, or English before shipping.',
     bullets: [
       'Instant localization: English | 中文 Mandarin | العربية Arabic | Türkçe Turkish',
       'Displays 100% locked principal in RMB/AED, verified buyer legal entity, and release milestone',
@@ -109,34 +109,34 @@ const PRIMITIVES: {
 
 const CORRIDORS = [
   {
-    name: 'Kenya → China (Guangzhou / Yiwu / Shenzhen)',
+    name: 'Kenya → China & Broader Asia (CN / HK / SG / MY)',
     status: 'Phase 1 Active',
     active: true,
     funding: 'KES Corporate RTGS / PesaLink (1st-Name Trust)',
-    payout: 'Onshore RMB via HashKey (HK SFC) / StraitsX (MAS)',
+    payout: 'Onshore RMB & Asian Commercial Bank Rails',
     sla: '15–120 Min',
-    compliance: 'SmileID KYB · TRM TOCTOU · Notabene IVMS 101',
+    compliance: 'KYB Tier 2 · Dual-Pass AML · Travel Rule IVMS 101',
   },
   {
     name: 'Kenya → UAE (Dubai / Jebel Ali / Abu Dhabi)',
     status: 'Phase 1 Active',
     active: true,
     funding: 'KES Corporate RTGS / PesaLink (1st-Name Trust)',
-    payout: 'Onshore AED via Fuze / Rain / BitOasis (VARA)',
+    payout: 'Direct Onshore AED via UAEFTS Corporate Rails',
     sla: '15–90 Min',
-    compliance: 'SmileID KYB · TRM TOCTOU · Notabene IVMS 101',
+    compliance: 'KYB Tier 2 · Dual-Pass AML · Travel Rule IVMS 101',
   },
   {
-    name: 'Zawira Network Closed-Loop (Verified B2B)',
+    name: 'Kenya → East African Community (UG / TZ / RW)',
     status: 'Phase 1 Active',
     active: true,
-    funding: '1:1 Corporate Digital Dollar Wallet (0.00% Deposit)',
-    payout: 'Instant 0.00% B2B Credit or 0.50% Protected Escrow',
-    sla: 'Instant (<1s)',
-    compliance: 'KYB Tier 2/3 Directory · Full Audit Trail',
+    funding: 'KES Corporate RTGS / PesaLink (1st-Name Trust)',
+    payout: 'Direct Regional Bank & Corporate Treasury Rails',
+    sla: '15–45 Min',
+    compliance: 'Maker-Checker RBAC · Full KRA eTIMS Audit Trail',
   },
   {
-    name: 'Nigeria → China / UAE (NUBAN NIP)',
+    name: 'Nigeria → Asia / UAE (NUBAN NIP)',
     status: 'Phase 2 Expansion',
     active: false,
     funding: 'NGN Corporate NUBAN NIP Segregated Accounts',
@@ -159,26 +159,26 @@ const SAFEGUARDS = [
   {
     icon: Building2,
     title: 'Segregated 1st-Name Trust Accounts',
-    body: 'Importer KES funds land in named Tier-1 corporate sub-accounts (NCBA, Equity, Family Bank, KCB, Stanbic). Never pooled with operating funds.',
+    body: 'Importer KES funds land in named Tier-1 corporate bank trust sub-accounts. Never pooled with operating funds.',
   },
   {
     icon: ShieldCheck,
-    title: 'Kenya VASP Act 2025 & $0 Float Yield',
-    body: 'Client escrow float yield is hard-coded at $0.00 under Kenya VASP no-encumbrance rules. Client principal is 100% ring-fenced.',
+    title: 'Kenya VASP Act 2025 Ring-Fencing',
+    body: 'Client trade principal is 100% segregated and unencumbered under Kenya VASP no-encumbrance safeguarding rules.',
   },
   {
     icon: FileCheck2,
-    title: 'SmileID / Prembly KYB Tier 2 Gate',
+    title: 'Corporate KYB Tier 2 Gate',
     body: 'Certificate of Incorporation, CR12, KRA PIN, and UBO >= 20% verified before trading. Unverified entities are deterministically blocked.',
   },
   {
     icon: Ban,
-    title: 'Dual-Pass TOCTOU TRM Labs Firewall',
+    title: 'Dual-Pass TOCTOU Compliance Firewall',
     body: 'Sanctions & AML screening executes at BOTH funding and pre-release. Any mid-transit hit freezes principal in compliance quarantine.',
   },
   {
     icon: Globe,
-    title: 'Notabene FATF Travel Rule (IVMS 101)',
+    title: 'FATF Travel Rule (IVMS 101)',
     body: 'Cryptographic IVMS 101 counterparty handshake attached to every cross-border leg >= $1,000.',
   },
   {
@@ -271,19 +271,19 @@ export const LandingPage: React.FC = () => {
           </div>
         </header>
 
-        {/* 2. Orbital-Style Editorial Hero Section (12-Col Split: 7 Copy / 5 Calculator) */}
+        {/* 2. Orbital-Style Editorial Hero Section (12-Col Split: 7 Copy / 5 Read-Only Snapshot) */}
         <section className="relative">
-          <div className="max-w-7xl mx-auto px-6 pt-6 pb-14 lg:pt-8 lg:pb-16">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start lg:items-center">
+          <div className="max-w-7xl mx-auto px-6 pt-8 pb-16 lg:pt-12 lg:pb-20">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
               <div className="lg:col-span-7 space-y-4">
-                <h1 className="font-display font-semibold text-[36px] sm:text-[42px] lg:text-[48px] tracking-[-0.03em] leading-[1.06] text-[#18181B]">
+                <h1 className="font-display font-semibold text-[38px] sm:text-[44px] lg:text-[50px] tracking-[-0.03em] leading-[1.06] text-[#18181B]">
                   <span className="block">Afro-Asian trade settlement.</span>
                   <span className="block text-[#57534E] mt-1">
                     Without the correspondent banking friction.
                   </span>
                 </h1>
 
-                <p className="font-sans font-normal text-[15px] leading-[1.6] text-[#44403C] max-w-xl">
+                <p className="font-sans font-normal text-[15.5px] leading-[1.65] text-[#44403C] max-w-xl">
                   Fund, lock, verify, and settle cross-border commercial invoices between Africa,
                   China, and the UAE in local fiat and regulated digital dollars.* One connected
                   platform bringing together the programmable escrow, multi-OTC liquidity, and
@@ -293,21 +293,23 @@ export const LandingPage: React.FC = () => {
 
                 {/* Corridor Proof Hairline Stat Strip */}
                 <div className="border-y border-[#E5E1D8] py-2.5 max-w-xl">
-                  <p className="font-sans tabular-nums text-[12.5px] font-medium text-[#18181B] leading-relaxed">
-                    Settle verified supplier invoices in onshore RMB and AED —{' '}
-                    <span className="text-[#0F5132] font-semibold">1.25% Protected Escrow</span> ·{' '}
-                    <span>0.90% Direct Repeat</span> · <span>15–120 Min Settlement.</span>
+                  <p className="font-sans tabular-nums text-[13px] font-medium text-[#18181B] leading-relaxed">
+                    Settle verified supplier invoices across Asia, the UAE, and the EAC —{' '}
+                    <span className="text-[#0F5132] font-semibold">
+                      Direct Repeat &amp; Protected Escrow
+                    </span>{' '}
+                    · 15–120 Min Settlement.
                   </p>
                 </div>
 
                 {/* Hero CTAs */}
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3 pt-0.5">
                   <Link
                     to={primaryPortalRoute}
                     className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#18181B] hover:bg-[#27272A] text-white font-medium text-[13.5px] transition-colors"
                   >
                     <span>
-                      {authSession ? primaryPortalLabel : 'Open Corporate Account'}
+                      {authSession ? primaryPortalLabel : 'Open Account'}
                     </span>
                     <ArrowRight className="h-4 w-4" />
                   </Link>
@@ -341,7 +343,7 @@ export const LandingPage: React.FC = () => {
               </div>
 
               <div className="lg:col-span-5">
-                <CorridorQuoteWidget />
+                <SettlementSnapshotCard />
               </div>
             </div>
           </div>
@@ -353,22 +355,25 @@ export const LandingPage: React.FC = () => {
             {[
               {
                 value: '1st-Name Accounts',
-                sub: 'Segregated NCBA / Equity / Family / KCB / Stanbic — Never Pooled',
+                sub: 'Segregated Tier-1 Kenyan corporate bank trust sub-accounts — Never Pooled',
               },
               {
                 value: '15–120 Min Payout',
-                sub: 'Onshore RMB & AED via HK SFC, SG MAS & Dubai VARA',
+                sub: 'Direct onshore RMB, AED & EAC settlement across regulated regional rails',
               },
               {
                 value: '12-State Escrow',
-                sub: 'Deterministic smart escrow with physical SHA-256 verification',
+                sub: 'Deterministic programmable escrow with physical SHA-256 verification',
               },
               {
-                value: '$0 Client Yield',
-                sub: 'Phase 1 Kenya VASP no-encumbrance fence · 100% ring-fenced',
+                value: 'KRA eTIMS Ready',
+                sub: 'Automated fiscalized tax packs & full Regulation 22 compliance audit trails',
               },
             ].map((kpi) => (
-              <div key={kpi.value} className="zawira-card bg-white/95 backdrop-blur-xs p-5 space-y-1.5">
+              <div
+                key={kpi.value}
+                className="zawira-card bg-white/95 backdrop-blur-xs p-5 space-y-1.5"
+              >
                 <p className="font-display font-semibold tabular-nums text-base text-[#18181B]">
                   {kpi.value}
                 </p>
@@ -457,7 +462,7 @@ export const LandingPage: React.FC = () => {
                   Corridor Coverage
                 </p>
                 <h2 className="font-display text-3xl font-semibold tracking-[-0.025em] text-[#18181B]">
-                  Afro-Asian Trade Rails Built for $50k+ Invoices
+                  Afro-Asian &amp; Regional Trade Rails Built for Commercial Invoices
                 </h2>
               </div>
               <a
@@ -507,7 +512,7 @@ export const LandingPage: React.FC = () => {
           </div>
         </section>
 
-        {/* 6. Safeguarding & Client-Facing Transparent Fee Schedule */}
+        {/* 6. Safeguarding & Portal-Gated Quoting CTA */}
         <section id="compliance" className="max-w-7xl mx-auto px-6 py-16 space-y-12">
           <div className="max-w-2xl space-y-1.5">
             <p className="text-xs font-semibold uppercase tracking-widest text-[#0F5132]">
@@ -533,61 +538,28 @@ export const LandingPage: React.FC = () => {
             })}
           </div>
 
-          {/* Client-Facing Transparent Fee Schedule */}
-          <div className="zawira-card bg-white/95 p-7 lg:p-8 space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#0F5132]">
-                  Transparent Corporate Pricing
-                </p>
-                <h3 className="font-display text-xl font-semibold text-[#18181B] mt-1">
-                  Save 3%–6% vs Traditional Bank SWIFT &amp; Paper L/Cs
-                </h3>
-              </div>
-              <span className="font-sans tabular-nums text-xs px-3 py-1.5 rounded-full bg-[#F7F5F0] border border-[#E5E1D8] text-[#57534E]">
-                1st-Name Corporate Deposits: 0.00% Fee · Statutory KRA VAT/Excise Itemized
-              </span>
+          {/* Authenticated Quoting & Onboarding Callout */}
+          <div className="zawira-card bg-white/95 p-7 lg:p-8 flex flex-wrap items-center justify-between gap-6">
+            <div className="space-y-1.5 max-w-2xl">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#0F5132]">
+                Verified Corporate Quoting Desk
+              </p>
+              <h3 className="font-display text-xl font-semibold text-[#18181B]">
+                Live Dual-Mode Quoting &amp; 15-Minute Rate Locks Inside the Corporate Portal
+              </h3>
+              <p className="text-xs text-[#44403C] leading-relaxed">
+                Sign in with your verified corporate account to lock live Multi-OTC FX quotes across
+                Asia, the UAE, and the EAC, toggle Protected Escrow vs. Direct Repeat, and preview
+                itemized KRA eTIMS / IDF 2026 tax invoices in KES.
+              </p>
             </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              {[
-                {
-                  title: 'Mode 2 · Protected Trade Escrow',
-                  rate: '1.25%',
-                  tag: 'New Overseas Suppliers',
-                  detail:
-                    '0.75% FX + 0.50% Escrow workflow · Released only upon verified cargo receipt.',
-                },
-                {
-                  title: 'Mode 1 · Direct Repeat Settlement',
-                  rate: '0.90%',
-                  tag: 'Trusted Overseas Suppliers',
-                  detail:
-                    '0.90% all-in FX · $0 escrow fee · 15–120 minute onshore RMB / AED payout.',
-                },
-                {
-                  title: 'Zawira Network · Closed-Loop B2B',
-                  rate: '0.00%',
-                  tag: 'Verified Network Partners',
-                  detail:
-                    '0.00% instant corporate transfers (or 0.50% if protected escrow is enabled).',
-                },
-              ].map((tier) => (
-                <div
-                  key={tier.title}
-                  className="rounded-xl bg-[#F7F5F0] border border-[#E7E5DF] p-5 space-y-2"
-                >
-                  <p className="text-xs font-semibold text-[#57534E]">{tier.title}</p>
-                  <div className="flex items-baseline justify-between">
-                    <span className="font-display tabular-nums text-2xl font-bold text-[#18181B]">
-                      {tier.rate}
-                    </span>
-                    <span className="text-[11px] font-semibold text-[#0F5132]">{tier.tag}</span>
-                  </div>
-                  <p className="text-xs text-[#44403C] leading-relaxed">{tier.detail}</p>
-                </div>
-              ))}
-            </div>
+            <Link
+              to={authSession?.kind === 'BUSINESS' ? '/app/orders/new' : '/login?redirect=%2Fapp%2Forders%2Fnew'}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#18181B] hover:bg-[#27272A] text-white font-medium text-xs transition-colors shrink-0"
+            >
+              <span>Sign In to Lock a Quote</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
         </section>
 
