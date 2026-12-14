@@ -226,7 +226,7 @@ export const LandingPage: React.FC = () => {
         {/* 1. Clean Sticky Institutional Header */}
         <header className="sticky top-0 z-40 border-b border-[#E5E1D8]/90 bg-[#F7F5F0]/88 backdrop-blur-md">
           <div className="max-w-7xl mx-auto px-6 h-15 py-2.5 flex items-center justify-between gap-6">
-            <BrandLogo showSubtitle size="sm" />
+            <BrandLogo />
 
             <nav className="hidden md:flex items-center gap-8 text-[13.5px] font-medium text-[#57534E]">
               <a href="#solutions" className="hover:text-[#18181B] transition-colors">

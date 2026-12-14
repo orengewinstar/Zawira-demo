@@ -152,7 +152,7 @@ export function SignupPage() {
       <header className="border-b border-[#E5E1D8] bg-[#F7F5F0]/90 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-6">
           <Link to="/" className="flex items-center gap-2.5">
-            <BrandLogo showSubtitle size="sm" />
+            <BrandLogo />
           </Link>
 
           <Link
@@ -166,7 +166,7 @@ export function SignupPage() {
 
       <main className="mx-auto max-w-5xl px-6 py-10 space-y-6">
         <div className="flex justify-center pb-2">
-          <BrandLogo stacked showSubtitle size="lg" />
+          <BrandLogo stacked size="lg" />
         </div>
         {/* Account Type Selector (Tier A Corporate vs Tier B Logistics Gatekeeper) */}
         <div className="space-y-2.5">

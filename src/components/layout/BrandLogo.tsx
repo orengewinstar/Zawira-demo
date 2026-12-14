@@ -12,7 +12,7 @@ export interface ZawiraHexMarkProps {
  */
 export const ZawiraHexMark: React.FC<ZawiraHexMarkProps> = ({
   theme = 'light',
-  className = 'h-8 w-8',
+  className = 'h-9 w-9',
 }) => {
   const primary = theme === 'dark' ? '#10B981' : '#0B462C';
   const secondary = theme === 'dark' ? '#F1F5F9' : '#11151A';
@@ -73,14 +73,14 @@ interface BrandLogoProps {
 
 const MARK_SIZE: Record<'sm' | 'md' | 'lg', string> = {
   sm: 'h-7 w-7',
-  md: 'h-8 w-8',
+  md: 'h-9 w-9',
   lg: 'h-12 w-12',
 };
 
 const WORDMARK_SIZE: Record<'sm' | 'md' | 'lg', string> = {
-  sm: 'text-[14px] tracking-[0.06em]',
-  md: 'text-[16px] tracking-[0.07em]',
-  lg: 'text-[22px] tracking-[0.09em]',
+  sm: 'text-[19px] tracking-[-0.025em]',
+  md: 'text-[24px] tracking-[-0.03em]',
+  lg: 'text-[28px] tracking-[-0.03em]',
 };
 
 export const BrandLogo: React.FC<BrandLogoProps> = ({
@@ -99,14 +99,14 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 
   if (stacked) {
     return (
-      <div className="inline-flex flex-col items-center text-center gap-2.5 select-none">
+      <div className="inline-flex flex-col items-center text-center gap-2 select-none">
         <ZawiraHexMark theme={theme} className={MARK_SIZE[size]} />
         {!compact && (
-          <div className="leading-tight space-y-1">
+          <div className="leading-none space-y-1.5">
             <span
-              className={`block font-display font-bold ${WORDMARK_SIZE[size]} ${wordmarkColor}`}
+              className={`block font-display font-bold leading-none ${WORDMARK_SIZE[size]} ${wordmarkColor}`}
             >
-              ZAWIRA
+              Zawira
             </span>
             {effectiveSubtitle && (
               <span
@@ -127,9 +127,9 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       {!compact && (
         <div className="leading-none space-y-0.5">
           <span
-            className={`block font-display font-bold ${WORDMARK_SIZE[size]} ${wordmarkColor}`}
+            className={`block font-display font-bold leading-none ${WORDMARK_SIZE[size]} ${wordmarkColor}`}
           >
-            ZAWIRA
+            Zawira
           </span>
           {effectiveSubtitle && (
             <span

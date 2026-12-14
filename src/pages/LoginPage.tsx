@@ -97,7 +97,7 @@ export function LoginPage() {
       <header className="border-b border-[#E5E1D8] bg-[#F7F5F0]/90 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-6">
           <Link to="/" className="flex items-center gap-2.5">
-            <BrandLogo showSubtitle size="sm" />
+            <BrandLogo />
           </Link>
 
           <Link
@@ -115,7 +115,7 @@ export function LoginPage() {
         {/* Left: Credential Form */}
         <section className="zawira-card rounded-2xl border border-[#E7E5DF] bg-white p-8 lg:col-span-5">
           <div className="mb-6 flex justify-center pb-4 border-b border-[#EFECE6]">
-            <BrandLogo stacked showSubtitle size="lg" />
+            <BrandLogo stacked size="lg" />
           </div>
           <div className="mb-6">
             <p className="text-xs font-semibold uppercase tracking-wider text-[#64615B]">
