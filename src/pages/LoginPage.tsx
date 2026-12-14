@@ -1,3 +1,4 @@
+import { BrandLogo } from '@/components/layout/BrandLogo';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -96,13 +97,7 @@ export function LoginPage() {
       <header className="border-b border-[#E5E1D8] bg-[#F7F5F0]/90 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-6">
           <Link to="/" className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#18181B] text-white">
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M12 2L20 6.5V17.5L12 22L4 17.5V6.5L12 2Z" />
-                <path d="M8.5 9.5H15.5L8.5 14.5H15.5" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </div>
-            <span className="text-sm font-semibold tracking-tight text-[#18181B]">ZAWIRA</span>
+            <BrandLogo showSubtitle size="sm" />
           </Link>
 
           <Link
@@ -119,6 +114,9 @@ export function LoginPage() {
       <main className="mx-auto grid max-w-6xl gap-8 px-6 py-10 lg:grid-cols-12 lg:items-start">
         {/* Left: Credential Form */}
         <section className="zawira-card rounded-2xl border border-[#E7E5DF] bg-white p-8 lg:col-span-5">
+          <div className="mb-6 flex justify-center pb-4 border-b border-[#EFECE6]">
+            <BrandLogo stacked showSubtitle size="lg" />
+          </div>
           <div className="mb-6">
             <p className="text-xs font-semibold uppercase tracking-wider text-[#64615B]">
               Zawira Network Access

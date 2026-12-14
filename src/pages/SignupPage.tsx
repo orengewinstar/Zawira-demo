@@ -1,3 +1,4 @@
+import { BrandLogo } from '@/components/layout/BrandLogo';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -151,13 +152,7 @@ export function SignupPage() {
       <header className="border-b border-[#E5E1D8] bg-[#F7F5F0]/90 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-6">
           <Link to="/" className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#18181B] text-white">
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M12 2L20 6.5V17.5L12 22L4 17.5V6.5L12 2Z" />
-                <path d="M8.5 9.5H15.5L8.5 14.5H15.5" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </div>
-            <span className="text-sm font-semibold tracking-tight text-[#18181B]">ZAWIRA</span>
+            <BrandLogo showSubtitle size="sm" />
           </Link>
 
           <Link
@@ -170,6 +165,9 @@ export function SignupPage() {
       </header>
 
       <main className="mx-auto max-w-5xl px-6 py-10 space-y-6">
+        <div className="flex justify-center pb-2">
+          <BrandLogo stacked showSubtitle size="lg" />
+        </div>
         {/* Account Type Selector (Tier A Corporate vs Tier B Logistics Gatekeeper) */}
         <div className="space-y-2.5">
           <p className="text-xs font-semibold uppercase tracking-wider text-[#64615B]">

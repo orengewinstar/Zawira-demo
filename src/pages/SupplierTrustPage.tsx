@@ -421,6 +421,10 @@ export const SupplierTrustPage: React.FC = () => {
         </div>
 
         <div className="zawira-card p-6 sm:p-8 space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E7E5DF]">
+            <BrandLogo showSubtitle size="md" />
+            <span className="text-[11px] font-medium text-[#57534E]">Official Proof-of-Funds Verification</span>
+          </div>
           {/* Status Banner */}
           <div
             className={`rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-3 ${bannerStyle}`}
