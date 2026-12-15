@@ -442,7 +442,7 @@ export const LedgerTaxPage: React.FC = () => {
             <div className="rounded-2xl border border-[#E7E5DF] bg-[#FAF9F6] p-6 space-y-5">
               <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E5E1D8] pb-4">
                 <div>
-                  <div className="pb-2.5"><BrandLogo showSubtitle size="sm" /></div>
+                  <div className="pb-2.5"><BrandLogo showMark showSubtitle size="sm" /></div>
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64615B]">
                     Zawira Payments Ltd (Nairobi, Kenya) · Seller KRA PIN: P052398411Z
                   </p>

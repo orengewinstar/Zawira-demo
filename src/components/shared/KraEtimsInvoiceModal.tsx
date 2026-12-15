@@ -174,7 +174,7 @@ export const KraEtimsInvoiceModal: React.FC<KraEtimsInvoiceModalProps> = ({
               {/* Paper Header + QR Block */}
               <div className="flex flex-wrap items-start justify-between gap-5 border-b-2 border-[#18181B] pb-5">
                 <div className="space-y-1.5">
-                  <div className="pb-2"><BrandLogo showSubtitle size="sm" /></div>
+                  <div className="pb-2"><BrandLogo showMark showSubtitle size="sm" /></div>
                   <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#0F5132]">
                     Kenya Revenue Authority · Electronic Tax Invoice Management System
                   </p>

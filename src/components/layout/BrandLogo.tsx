@@ -6,13 +6,11 @@ export interface ZawiraHexMarkProps {
 }
 
 /**
- * Exact two-color interlocking hexagonal 'Z' ribbon emblem.
- * Light theme: Forest Emerald (#0B462C) + Obsidian Charcoal (#11151A)
- * Dark theme:  Luminous Emerald (#10B981) + Platinum White (#F1F5F9)
+ * Interlocking hexagonal 'Z' ribbon mark (used for favicon, compact icon slots, and official receipts).
  */
 export const ZawiraHexMark: React.FC<ZawiraHexMarkProps> = ({
   theme = 'light',
-  className = 'h-9 w-9',
+  className = 'h-7 w-7',
 }) => {
   const primary = theme === 'dark' ? '#10B981' : '#0B462C';
   const secondary = theme === 'dark' ? '#F1F5F9' : '#11151A';
@@ -25,7 +23,6 @@ export const ZawiraHexMark: React.FC<ZawiraHexMarkProps> = ({
       className={className}
       aria-hidden="true"
     >
-      {/* Secondary Path: Left Vertical + Upper-Left Back-Diagonal (passing under center) */}
       <path
         d="M 29 119 L 29 59 L 83 90.2"
         stroke={secondary}
@@ -33,8 +30,6 @@ export const ZawiraHexMark: React.FC<ZawiraHexMarkProps> = ({
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-
-      {/* Secondary Path: Lower-Right Back-Diagonal + Right Vertical + Bottom Chevron */}
       <path
         d="M 117 109.8 L 171 141"
         stroke={secondary}
@@ -49,8 +44,6 @@ export const ZawiraHexMark: React.FC<ZawiraHexMarkProps> = ({
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-
-      {/* Primary Path: Top Chevron + Continuous Overpass '/' Diagonal into Bottom-Left */}
       <path
         d="M 48 48 L 100 18 L 171 59 L 29 141"
         stroke={primary}
@@ -64,6 +57,7 @@ export const ZawiraHexMark: React.FC<ZawiraHexMarkProps> = ({
 
 interface BrandLogoProps {
   compact?: boolean;
+  showMark?: boolean;
   subtitle?: string;
   showSubtitle?: boolean;
   theme?: 'light' | 'dark';
@@ -72,19 +66,20 @@ interface BrandLogoProps {
 }
 
 const MARK_SIZE: Record<'sm' | 'md' | 'lg', string> = {
-  sm: 'h-7 w-7',
-  md: 'h-9 w-9',
-  lg: 'h-12 w-12',
+  sm: 'h-6 w-6',
+  md: 'h-8 w-8',
+  lg: 'h-10 w-10',
 };
 
 const WORDMARK_SIZE: Record<'sm' | 'md' | 'lg', string> = {
-  sm: 'text-[19px] tracking-[-0.025em]',
-  md: 'text-[24px] tracking-[-0.03em]',
-  lg: 'text-[28px] tracking-[-0.03em]',
+  sm: 'text-[21px] tracking-[-0.04em]',
+  md: 'text-[26px] tracking-[-0.045em]',
+  lg: 'text-[30px] tracking-[-0.045em]',
 };
 
 export const BrandLogo: React.FC<BrandLogoProps> = ({
   compact = false,
+  showMark = false,
   subtitle,
   showSubtitle = false,
   theme = 'light',
@@ -97,49 +92,53 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   const wordmarkColor = theme === 'dark' ? 'text-[#F1F5F9]' : 'text-[#11151A]';
   const subtitleColor = theme === 'dark' ? 'text-[#94A3B8]' : 'text-[#57534E]';
 
-  if (stacked) {
+  if (compact) {
     return (
-      <div className="inline-flex flex-col items-center text-center gap-2 select-none">
-        <ZawiraHexMark theme={theme} className={MARK_SIZE[size]} />
-        {!compact && (
-          <div className="leading-none space-y-1.5">
-            <span
-              className={`block font-display font-bold leading-none ${WORDMARK_SIZE[size]} ${wordmarkColor}`}
-            >
-              Zawira
-            </span>
-            {effectiveSubtitle && (
-              <span
-                className={`block text-[10px] font-medium uppercase tracking-[0.14em] ${subtitleColor}`}
-              >
-                {effectiveSubtitle}
-              </span>
-            )}
-          </div>
-        )}
+      <div className="inline-flex items-center select-none">
+        <ZawiraHexMark theme={theme} className={`${MARK_SIZE[size]} shrink-0`} />
       </div>
     );
   }
 
-  return (
-    <div className="inline-flex items-center gap-2.5 select-none">
-      <ZawiraHexMark theme={theme} className={`${MARK_SIZE[size]} shrink-0`} />
-      {!compact && (
-        <div className="leading-none space-y-0.5">
+  if (stacked) {
+    return (
+      <div className="inline-flex flex-col items-center text-center gap-2 select-none">
+        {showMark && <ZawiraHexMark theme={theme} className={MARK_SIZE[size]} />}
+        <div className="leading-none space-y-1.5">
           <span
-            className={`block font-display font-bold leading-none ${WORDMARK_SIZE[size]} ${wordmarkColor}`}
+            className={`block font-display font-extrabold leading-none lowercase ${WORDMARK_SIZE[size]} ${wordmarkColor}`}
           >
-            Zawira
+            zawira
           </span>
           {effectiveSubtitle && (
             <span
-              className={`block text-[8.5px] font-medium uppercase tracking-[0.13em] ${subtitleColor}`}
+              className={`block text-[10px] font-medium uppercase tracking-[0.14em] ${subtitleColor}`}
             >
               {effectiveSubtitle}
             </span>
           )}
         </div>
-      )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="inline-flex items-center gap-2 select-none">
+      {showMark && <ZawiraHexMark theme={theme} className={`${MARK_SIZE[size]} shrink-0`} />}
+      <div className="leading-none space-y-0.5">
+        <span
+          className={`block font-display font-extrabold leading-none lowercase ${WORDMARK_SIZE[size]} ${wordmarkColor}`}
+        >
+          zawira
+        </span>
+        {effectiveSubtitle && (
+          <span
+            className={`block text-[8.5px] font-medium uppercase tracking-[0.13em] ${subtitleColor}`}
+          >
+            {effectiveSubtitle}
+          </span>
+        )}
+      </div>
     </div>
   );
 };

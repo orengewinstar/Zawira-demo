@@ -165,9 +165,6 @@ export function SignupPage() {
       </header>
 
       <main className="mx-auto max-w-5xl px-6 py-10 space-y-6">
-        <div className="flex justify-center pb-2">
-          <BrandLogo stacked size="lg" />
-        </div>
         {/* Account Type Selector (Tier A Corporate vs Tier B Logistics Gatekeeper) */}
         <div className="space-y-2.5">
           <p className="text-xs font-semibold uppercase tracking-wider text-[#64615B]">

@@ -114,9 +114,6 @@ export function LoginPage() {
       <main className="mx-auto grid max-w-6xl gap-8 px-6 py-10 lg:grid-cols-12 lg:items-start">
         {/* Left: Credential Form */}
         <section className="zawira-card rounded-2xl border border-[#E7E5DF] bg-white p-8 lg:col-span-5">
-          <div className="mb-6 flex justify-center pb-4 border-b border-[#EFECE6]">
-            <BrandLogo stacked size="lg" />
-          </div>
           <div className="mb-6">
             <p className="text-xs font-semibold uppercase tracking-wider text-[#64615B]">
               Zawira Network Access
