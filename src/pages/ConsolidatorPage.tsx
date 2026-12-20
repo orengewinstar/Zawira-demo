@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
+  ArrowLeft,
   ArrowUpRight,
   Ban,
   Building2,
@@ -15,7 +16,6 @@ import {
   Lock,
   MapPin,
   Scale,
-  ShieldAlert,
   ShieldCheck,
   Sparkles,
   UserPlus,
@@ -103,7 +103,9 @@ const StageChip: React.FC<{ label: string; status: PartnerKybStageStatus }> = ({
 export const ConsolidatorPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const authSession = useZawiraStore((s) => s.authSession);
+  const businessAccounts = useZawiraStore((s) => s.businessAccounts);
   const logisticsAccounts = useZawiraStore((s) => s.logisticsAccounts);
+  const quickLoginLogistics = useZawiraStore((s) => s.quickLoginLogistics);
   const orders = useZawiraStore((s) => s.orders);
   const journals = useZawiraStore((s) => s.journals);
   const kybProfile = useZawiraStore((s) => s.kybProfile);
@@ -116,6 +118,14 @@ export const ConsolidatorPage: React.FC = () => {
   const simulatePartnerKybInstantClear = useZawiraStore(
     (s) => s.simulatePartnerKybInstantClear
   );
+
+  const isPartnerAuthorized =
+    authSession?.kind === 'LOGISTICS' || authSession?.kind === 'ADMIN';
+
+  const activeImporterBiz =
+    authSession?.kind === 'BUSINESS'
+      ? businessAccounts.find((b) => b.id === authSession.businessId) ?? null
+      : null;
 
   const currentGatekeeper =
     authSession?.kind === 'LOGISTICS'
@@ -140,8 +150,7 @@ export const ConsolidatorPage: React.FC = () => {
     }
   }, [gatekeeperPartner?.partnerId, queryPartner?.partnerId]);
 
-  const activePartner =
-    getPartnerById(selectedPartnerId) ?? TIER_B_PARTNERS[0];
+  const activePartner = getPartnerById(selectedPartnerId) ?? TIER_B_PARTNERS[0];
 
   const [portalSection, setPortalSection] = useState<PortalSection>('SHIPMENTS');
   const [customsPackOrder, setCustomsPackOrder] = useState<TradeOrder | null>(null);
@@ -294,6 +303,16 @@ export const ConsolidatorPage: React.FC = () => {
     const nextParams = new URLSearchParams(searchParams);
     nextParams.set('partner', partnerId);
     setSearchParams(nextParams, { replace: true });
+
+    // If signed in as a Tier B partner, switch demo logistics session seamlessly
+    if (authSession?.kind === 'LOGISTICS') {
+      const matchingAccount = logisticsAccounts.find(
+        (l) => l.gatekeeperId.toUpperCase() === partnerId.toUpperCase()
+      );
+      if (matchingAccount && matchingAccount.id !== authSession.logisticsId) {
+        quickLoginLogistics(matchingAccount.id);
+      }
+    }
   };
 
   const handleFilePick = (name: string, type: string, sizeBytes?: number) => {
@@ -362,6 +381,127 @@ export const ConsolidatorPage: React.FC = () => {
     }
   };
 
+  // =========================================================================
+  // STRICT MULTI-TENANT CONFIDENTIALITY GATE (Importers never see Partner data)
+  // =========================================================================
+  if (!isPartnerAuthorized) {
+    return (
+      <div className="mx-auto max-w-3xl py-6 space-y-6">
+        <div className="rounded-2xl border border-[#E5E1D8] bg-[#FFFFFF] p-7 shadow-sm space-y-6">
+          <div className="flex items-start gap-4">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#0F5132]/10 text-[#0F5132]">
+              <Lock className="h-6 w-6" />
+            </div>
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#0F5132]/25 bg-[#0F5132]/10 px-3 py-0.5 text-[11px] font-semibold text-[#0F5132]">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                Strict Multi-Tenant Isolation &middot; Kenya Data Protection Act Compliant
+              </span>
+              <h1 className="font-heading text-xl font-bold tracking-tight text-[#18181B]">
+                Surface 2 &mdash; Restricted to Registered Tier B Logistics Partners
+              </h1>
+              <p className="text-xs leading-relaxed text-[#52525B]">
+                {activeImporterBiz ? (
+                  <>
+                    You are currently signed in as a Corporate Importer account (
+                    <strong className="text-[#18181B]">{activeImporterBiz.legalName}</strong>). For
+                    commercial confidentiality, Tier B partner commission ledgers (0.25% Mode 2 /
+                    0.05% Mode 1 tail), co-branded checkout controls, and other importers&apos;
+                    Fast-Track KYB queues are strictly isolated from buyer accounts.
+                  </>
+                ) : (
+                  <>
+                    Sign in as a registered Tier B Cargo Consolidator or Mombasa Clearing Agent to
+                    access physical cargo verification, real-time attribution &amp; commission
+                    ledgers, KRA iCMS customs packs, and Fast-Track KYB onboarding.
+                  </>
+                )}
+              </p>
+            </div>
+          </div>
+
+          {/* 1-Click Demo Presenter Switch into Registered Tier B Logistics Accounts */}
+          <div className="space-y-3 border-t border-[#EFECE6] pt-5">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64615B]">
+              Switch to a Registered Tier B Partner Session (Demo 1-Click Access)
+            </p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {logisticsAccounts.slice(0, 2).map((acct) => (
+                <div
+                  key={acct.id}
+                  className="flex flex-col justify-between gap-3 rounded-xl border border-[#E5E1D8] bg-[#F7F5F0] p-4"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded-md bg-[#FFFFFF] border border-[#E2DDD4] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#0F5132]">
+                        {acct.gatekeeperId}
+                      </span>
+                      <span className="text-[10px] font-semibold text-[#64615B]">
+                        {acct.roleKind === 'CONSOLIDATOR'
+                          ? 'Origin Consolidator'
+                          : 'Mombasa Clearing Agent'}
+                      </span>
+                    </div>
+                    <p className="mt-2 font-heading text-sm font-bold text-[#18181B]">
+                      {acct.companyName}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#52525B]">{acct.hub}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      quickLoginLogistics(acct.id);
+                      setSelectedPartnerId(acct.gatekeeperId);
+                    }}
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#0F5132] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#0B3D25]"
+                  >
+                    <Container className="h-3.5 w-3.5" />
+                    Sign In to Partner Portal
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFECE6] pt-4">
+            {activeImporterBiz ? (
+              <Link
+                to="/app/dashboard"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#D8D2C6] bg-[#FFFFFF] px-4 py-2 text-xs font-semibold text-[#18181B] transition hover:bg-[#EFECE6]"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Return to Importer Command Center
+              </Link>
+            ) : (
+              <Link
+                to="/"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#D8D2C6] bg-[#FFFFFF] px-4 py-2 text-xs font-semibold text-[#18181B] transition hover:bg-[#EFECE6]"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Back to Website
+              </Link>
+            )}
+            <div className="flex items-center gap-2">
+              <Link
+                to="/login?redirect=/consolidator"
+                className="rounded-xl border border-[#E5E1D8] bg-[#F7F5F0] px-3.5 py-2 text-xs font-semibold text-[#18181B] hover:bg-[#EFECE6]"
+              >
+                Partner Sign-In Page
+              </Link>
+              <Link
+                to="/signup?type=logistics"
+                className="rounded-xl bg-[#18181B] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#27272A]"
+              >
+                Register New Logistics Partner
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* Clipboard Toast */}
@@ -405,9 +545,8 @@ export const ConsolidatorPage: React.FC = () => {
                   <button
                     key={partner.partnerId}
                     type="button"
-                    disabled={Boolean(gatekeeperPartner)}
                     onClick={() => handlePartnerSelect(partner.partnerId)}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all disabled:cursor-default ${
+                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
                       isActive
                         ? 'bg-[#FFFFFF] text-[#18181B] shadow-sm'
                         : 'text-[#64615B] hover:text-[#18181B]'
@@ -531,7 +670,7 @@ export const ConsolidatorPage: React.FC = () => {
       {portalSection === 'SHIPMENTS' && (
         <div className="space-y-5">
           {/* Tier B Gatekeeper Verification Status Banner */}
-          {currentGatekeeper ? (
+          {currentGatekeeper && (
             <div className="rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] px-5 py-4 flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-start gap-3">
                 <div className="h-9 w-9 rounded-xl bg-white border border-[#A7F3D0] flex items-center justify-center text-[#0F5132] shrink-0">
@@ -563,41 +702,8 @@ export const ConsolidatorPage: React.FC = () => {
                 to="/login?redirect=/consolidator"
                 className="text-xs font-semibold text-[#0F5132] underline underline-offset-4 hover:text-[#18181B]"
               >
-                Switch Logistics Hub &rarr;
+                Switch Account &rarr;
               </Link>
-            </div>
-          ) : (
-            <div className="rounded-2xl border border-[#FDE68A] bg-[#FEF3C7] px-5 py-4 flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-start gap-3 text-xs text-[#92400E]">
-                <ShieldAlert className="h-5 w-5 text-[#B45309] shrink-0 mt-0.5" />
-                <div>
-                  <p className="font-bold text-[#92400E]">
-                    Read-Only Verification Preview &mdash; Registered Tier B Gatekeeper Required to
-                    Sign Attestations
-                  </p>
-                  <p className="mt-0.5 text-[#B45309]">
-                    Only registered Tier B Cargo Consolidators (<code>ZWR-LOG-771204</code>) and
-                    Mombasa Clearing Agents (<code>ZWR-LOG-882910</code>) can submit geotagged
-                    SHA-256 attestations or trigger +30d customs extensions. KRA iCMS packs,
-                    attribution ledger, and co-branded checkout remain live for preview.
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <Link
-                  to="/login?redirect=/consolidator"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#18181B] hover:bg-[#27272A] text-white text-xs font-semibold"
-                >
-                  <Lock className="h-3.5 w-3.5" />
-                  Sign In as Gatekeeper
-                </Link>
-                <Link
-                  to="/signup?type=logistics"
-                  className="px-3.5 py-2 rounded-xl bg-white border border-[#E5E1D8] hover:border-[#18181B] text-[#18181B] text-xs font-semibold"
-                >
-                  Register Partner
-                </Link>
-              </div>
             </div>
           )}
 
@@ -1042,7 +1148,9 @@ export const ConsolidatorPage: React.FC = () => {
                     const comm =
                       order.partnerCommissionUsd && order.partnerCommissionUsd > 0
                         ? {
-                            bps: order.partnerCommissionBps ?? (order.mode === 'MODE_2_ESCROW' ? 25 : 5),
+                            bps:
+                              order.partnerCommissionBps ??
+                              (order.mode === 'MODE_2_ESCROW' ? 25 : 5),
                             usd: order.partnerCommissionUsd,
                           }
                         : computePartnerCommission({
@@ -1063,12 +1171,9 @@ export const ConsolidatorPage: React.FC = () => {
                           </p>
                         </td>
                         <td className="px-4 py-3.5">
-                          <Link
-                            to={`/app/orders/${order.id}`}
-                            className="font-mono-num font-bold text-[#18181B] hover:text-[#0F5132] hover:underline"
-                          >
+                          <span className="font-mono-num font-bold text-[#18181B]">
                             {order.orderRef}
-                          </Link>
+                          </span>
                           <p className="text-[10px] text-[#64615B] truncate max-w-[180px]">
                             {order.supplierCompany}
                           </p>
@@ -1220,7 +1325,7 @@ export const ConsolidatorPage: React.FC = () => {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Peter Kamau · +254 712 340 890"
+                  placeholder="e.g. Peter Kamau \u00b7 +254 712 340 890"
                   value={kybDirectorContact}
                   onChange={(e) => setKybDirectorContact(e.target.value)}
                   className="mt-1 w-full rounded-xl border border-[#D8D2C6] bg-[#F7F5F0] px-3 py-2 text-xs text-[#18181B] focus:border-[#0F5132] focus:bg-[#FFFFFF] focus:outline-none"

@@ -15,6 +15,7 @@ import {
   LogOut,
   RefreshCw,
   Building2,
+  Link2,
 } from 'lucide-react';
 import { REFERENCE_FX } from '@/config/constants';
 import { BrandLogo } from '@/components/layout/BrandLogo';
@@ -74,6 +75,10 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     (o) => o.state === TradeState.QUARANTINED_COMPLIANCE
   ).length;
 
+  // Strict multi-tenant role separation:
+  // - BUSINESS (Importers) never see Tier B Logistics Partner portals in their sidebar
+  // - LOGISTICS (Tier B Partners) only see Surface 2 Partner tools & their Co-Branded Checkout
+  // - ADMIN sees oversight navigation
   const navItems: {
     to: string;
     label: string;
@@ -81,7 +86,14 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     badge?: number;
     badgeTone?: string;
   }[] = currentLogistics
-    ? [{ to: '/consolidator', label: 'Consolidator Portal', icon: Container }]
+    ? [
+        { to: '/consolidator', label: 'Partner Portal', icon: Container },
+        {
+          to: `/checkout/partner/${encodeURIComponent(currentLogistics.gatekeeperId)}`,
+          label: 'Co-Branded Checkout',
+          icon: Link2,
+        },
+      ]
     : [
         { to: '/app/dashboard', label: 'Command Center', icon: LayoutDashboard },
         { to: '/app/fund-wallet', label: 'Add Funds', icon: Wallet },
@@ -95,18 +107,20 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         },
         { to: '/app/ledger', label: 'Statements & eTIMS', icon: BookOpen },
         { to: '/app/trade-score', label: 'Trade Score & Credit', icon: Award },
-        { to: '/consolidator', label: 'Consolidator Portal', icon: Container },
       ];
 
-  // Strict role separation: /admin link ONLY visible when authenticated as Zawira Admin
+  // Strict role separation: Admin oversight links ONLY visible when authenticated as Zawira Admin
   if (isAdmin) {
-    navItems.push({
-      to: '/admin',
-      label: 'Zawira Admin Console',
-      icon: Gavel,
-      badge: quarantinedCount || undefined,
-      badgeTone: 'bg-[#FFF1F2] text-[#BE123C]',
-    });
+    navItems.push(
+      { to: '/consolidator', label: 'Tier B Partner Portal', icon: Container },
+      {
+        to: '/admin',
+        label: 'Zawira Admin Console',
+        icon: Gavel,
+        badge: quarantinedCount || undefined,
+        badgeTone: 'bg-[#FFF1F2] text-[#BE123C]',
+      }
+    );
   }
 
   const shortCompanyName = currentBusiness
@@ -115,7 +129,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       ? currentLogistics.displayName.split(' ').slice(0, 2).join(' ')
       : isAdmin
         ? 'Zawira Admin'
-        : 'Guest Verifier';
+        : 'Guest Preview';
 
   const handleSignOut = () => {
     setAccountMenuOpen(false);
@@ -147,7 +161,9 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               (item.to === '/app/dashboard' &&
                 ((location.pathname.startsWith('/app/orders/') &&
                   location.pathname !== '/app/orders/new') ||
-                  location.pathname.startsWith('/app/disputes/')));
+                  location.pathname.startsWith('/app/disputes/'))) ||
+              (item.to.startsWith('/checkout/partner/') &&
+                location.pathname.startsWith('/checkout/partner/'));
             return (
               <Link
                 key={item.to}
@@ -179,7 +195,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
           {currentLogistics && (
             <div className="mt-4 mx-1 rounded-xl border border-[#E5E1D8] bg-white/80 p-3 text-[11px] text-[#57534E] space-y-1">
-              <p className="font-semibold text-[#0F5132]">Tier B Logistics Gatekeeper</p>
+              <p className="font-semibold text-[#0F5132]">Tier B Logistics Partner</p>
               <p className="font-mono text-[#18181B]">{currentLogistics.gatekeeperId}</p>
               <p>{currentLogistics.hub}</p>
             </div>
@@ -189,9 +205,11 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         {/* Quiet Footer Utility Links + Single Understated VASP Notice */}
         <div className="px-4 pt-3 pb-16 border-t border-[#E5E1D8] space-y-2.5">
           <div className="flex items-center justify-between text-[11px] font-medium text-[#57534E]">
-            <Link to="/app/onboarding" className="hover:text-[#18181B] transition-colors">
-              KYB &amp; Trust
-            </Link>
+            {!currentLogistics && (
+              <Link to="/app/onboarding" className="hover:text-[#18181B] transition-colors">
+                KYB &amp; Trust
+              </Link>
+            )}
             <Link
               to={`/verify/${activeOrder?.id ?? 'ord-0843'}`}
               className="hover:text-[#18181B] transition-colors"
@@ -204,8 +222,9 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           </div>
           <p className="text-[11px] text-[#57534E] leading-snug">
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#0F5132] mr-1.5 align-middle" />
-            Client Float Yield: <span className="font-sans tabular-nums text-[#18181B] font-medium">$0</span> · VASP
-            Ring-Fenced
+            Client Float Yield:{' '}
+            <span className="font-sans tabular-nums text-[#18181B] font-medium">$0</span> &middot;
+            VASP Ring-Fenced
           </p>
         </div>
       </aside>
@@ -220,11 +239,11 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               <span className="h-1.5 w-1.5 rounded-full bg-[#0F5132]" />
               USD/KES <strong className="text-[#18181B] font-semibold">{REFERENCE_FX.KES_PER_USD}</strong>
             </span>
-            <span className="text-[#D6D2C9]">·</span>
+            <span className="text-[#D6D2C9]">&middot;</span>
             <span>
               USD/RMB <strong className="text-[#18181B] font-semibold">{REFERENCE_FX.CNY_PER_USD}</strong>
             </span>
-            <span className="hidden md:inline text-[#D6D2C9]">·</span>
+            <span className="hidden md:inline text-[#D6D2C9]">&middot;</span>
             <span className="hidden md:inline">
               USD/AED <strong className="text-[#18181B] font-semibold">{REFERENCE_FX.AED_PER_USD}</strong>
             </span>
@@ -265,7 +284,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                 <span>{shortCompanyName}</span>
                 {(currentBusiness || currentLogistics) && (
                   <span className="hidden lg:inline font-mono text-[11px] text-[#57534E]">
-                    · {currentBusiness ? currentBusiness.zawiraId : currentLogistics?.gatekeeperId}
+                    &middot;{' '}
+                    {currentBusiness ? currentBusiness.zawiraId : currentLogistics?.gatekeeperId}
                   </span>
                 )}
                 <ChevronDown className="h-3.5 w-3.5 text-[#57534E]" />
@@ -280,12 +300,13 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                           {currentBusiness.legalName}
                         </p>
                         <p className="mt-0.5 font-mono text-[11px] text-[#57534E]">
-                          {currentBusiness.zawiraId} · {currentBusiness.handle}
+                          {currentBusiness.zawiraId} &middot; {currentBusiness.handle}
                         </p>
                         <div className="mt-2 flex items-center justify-between text-xs bg-[#F7F5F0] rounded-lg px-2.5 py-1.5">
                           <span className="text-[#57534E]">Wallet Balance</span>
                           <span className="font-sans tabular-nums font-semibold text-[#18181B]">
-                            ${currentBusiness.walletBalanceUsd.toLocaleString('en-US', {
+                            $
+                            {currentBusiness.walletBalanceUsd.toLocaleString('en-US', {
                               minimumFractionDigits: 2,
                               maximumFractionDigits: 2,
                             })}
@@ -329,14 +350,14 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                         {currentLogistics.displayName}
                       </p>
                       <p className="mt-0.5 font-mono text-[11px] text-[#0F5132]">
-                        {currentLogistics.gatekeeperId} · Tier B Gatekeeper
+                        {currentLogistics.gatekeeperId} &middot; Tier B Gatekeeper
                       </p>
                       <p className="mt-1 text-[11px] text-[#57534E]">{currentLogistics.hub}</p>
                     </div>
                   ) : (
                     <div className="pb-2.5 border-b border-[#EFECE6]">
                       <p className="text-xs font-semibold text-[#18181B]">
-                        {isAdmin ? authSession.displayName : 'Guest Logistics Preview'}
+                        {isAdmin ? authSession.displayName : 'Guest Preview'}
                       </p>
                       <p className="text-[11px] text-[#57534E]">
                         {isAdmin
