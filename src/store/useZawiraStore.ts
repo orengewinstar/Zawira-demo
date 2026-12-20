@@ -56,12 +56,19 @@ import {
   type SupplierLanguage,
   type TradeMode,
   type TradeOrder,
+  type OriginationChannel,
+  type PartnerKybReferral,
   type WarRoomTicket,
 } from '@/types/domain';
+import {
+  computePartnerCommission,
+  getPartnerById,
+  SEED_PARTNER_KYB_REFERRALS,
+} from '@/config/partnerDirectory';
 import type { JournalEntry } from '@/types/ledger';
 import { validateFinancialAmount } from '@/utils/sanitizeAmount';
 
-const STORAGE_KEY = 'zawira-demo-state-v2';
+const STORAGE_KEY = 'zawira-demo-state-v3';
 const REF_KES_PER_USD = 130.08;
 const DARAJA_SINGLE_TX_CAP_KES = 250_000;
 
@@ -168,6 +175,12 @@ export interface CreateOrderInput {
   counterpartyType?: CounterpartyType;
   networkBusinessId?: string;
   networkHandle?: string;
+  originationChannel?: OriginationChannel;
+  originatingPartnerId?: string;
+  originatingPartnerName?: string;
+  partnerTagId?: string;
+  hsCode?: string;
+  cartonCount?: number;
 }
 
 export interface GatekeeperActionOptions {
@@ -180,6 +193,7 @@ interface ZawiraStoreState {
   businessAccounts: BusinessAccount[];
   logisticsAccounts: LogisticsAccount[];
   walletTopUps: WalletTopUpRecord[];
+  partnerKybReferrals: PartnerKybReferral[];
 
   // Core Operational State
   activeRole: ActorRole;
@@ -228,6 +242,14 @@ interface ZawiraStoreState {
   updateKybProfile: (patch: Partial<CorporateKybProfile>) => void;
   setBannerMessage: (msg: string | null) => void;
   setShowArchitectureLabels: (show: boolean) => void;
+  referPartnerImporterKyb: (input: {
+    partnerId: string;
+    companyName: string;
+    kraPin: string;
+    cr12Ref: string;
+    directorContact: string;
+  }) => ActionFeedback;
+  simulatePartnerKybInstantClear: (referralId: string) => ActionFeedback;
 
   connectWallet: () => Promise<ActionFeedback>;
   switchToSimulatedMode: () => void;
@@ -319,6 +341,7 @@ export const useZawiraStore = create<ZawiraStoreState>()(
       businessAccounts: SEED_BUSINESS_ACCOUNTS,
       logisticsAccounts: SEED_LOGISTICS_ACCOUNTS,
       walletTopUps: [],
+      partnerKybReferrals: SEED_PARTNER_KYB_REFERRALS,
 
       activeRole: 'CFO',
       supplierLanguage: 'zh',
@@ -899,6 +922,7 @@ export const useZawiraStore = create<ZawiraStoreState>()(
           businessAccounts: SEED_BUSINESS_ACCOUNTS,
           logisticsAccounts: SEED_LOGISTICS_ACCOUNTS,
           walletTopUps: [],
+      partnerKybReferrals: SEED_PARTNER_KYB_REFERRALS,
           virtualTimeOffsetMs: 0,
           kybProfile: activeSeedBiz
             ? toCorporateKybProfile(activeSeedBiz, DEFAULT_KYB_PROFILE)
@@ -999,6 +1023,28 @@ export const useZawiraStore = create<ZawiraStoreState>()(
 
         const reqMC = basePricing.principalUsd > COMPLIANCE_LIMITS.MAKER_CHECKER_THRESHOLD_USD;
         const buyerCompanyName = currentBiz?.legalName ?? s.kybProfile.companyName;
+        const attributedPartner = getPartnerById(input.originatingPartnerId);
+        const effectivePartnerId = attributedPartner?.partnerId ?? input.originatingPartnerId;
+        const effectivePartnerName = attributedPartner?.legalName ?? input.originatingPartnerName;
+        const partnerComm = computePartnerCommission({
+          principalUsd: basePricing.principalUsd,
+          mode: input.mode,
+          originatingPartnerId: effectivePartnerId,
+        });
+        const effectiveChannel =
+          isClosedLoop
+            ? 'DIRECT'
+            : attributedPartner && input.mode === 'MODE_2_ESCROW'
+              ? 'EMBEDDED_CONSOLIDATOR'
+              : input.channel;
+        const effectiveRevShareBps =
+          input.mode === 'MODE_2_ESCROW' && partnerComm.bps > 0
+            ? partnerComm.bps
+            : consolidatorRevShareBps;
+        const effectiveRevShareUsd =
+          input.mode === 'MODE_2_ESCROW' && partnerComm.usd > 0
+            ? partnerComm.usd
+            : consolidatorRevShareUsd;
 
         const newOrder: TradeOrder = {
           id: orderId,
@@ -1008,7 +1054,23 @@ export const useZawiraStore = create<ZawiraStoreState>()(
           cargoDescription: input.cargoDescription,
           mode: input.mode,
           incoterm: input.incoterm,
-          channel: isClosedLoop ? 'DIRECT' : input.channel,
+          channel: effectiveChannel,
+          originationChannel: effectivePartnerId
+            ? 'PARTNER_REFERRAL'
+            : input.originationChannel ?? 'DIRECT',
+          originatingPartnerId: effectivePartnerId,
+          originatingPartnerName: effectivePartnerName,
+          partnerTagId:
+            input.partnerTagId ??
+            (effectivePartnerId
+              ? `TAG-${effectivePartnerId.replace(/[^0-9]/g, '').slice(0, 4)}-${String(seq).slice(-2)}`
+              : undefined),
+          partnerCommissionBps: partnerComm.bps > 0 ? partnerComm.bps : effectiveRevShareBps,
+          partnerCommissionUsd: partnerComm.usd > 0 ? partnerComm.usd : effectiveRevShareUsd,
+          hsCode: input.hsCode,
+          cartonCount: input.cartonCount,
+          idfUcrRef: `IDF-KE-2026-${String(seq).slice(-4)} / UCR-MBA-${String(seq).slice(-4)}`,
+          buyerKraPin: currentBiz?.taxId ?? s.kybProfile.kraPin,
           corridor: input.corridor,
           payoutCurrency: basePricing.payoutCurrency,
           counterpartyType: input.counterpartyType ?? 'EXTERNAL_TRUST_LINK',
@@ -1049,8 +1111,8 @@ export const useZawiraStore = create<ZawiraStoreState>()(
           kraExciseUsd,
           kraVatUsd,
           totalTaxUsd,
-          consolidatorRevShareBps,
-          consolidatorRevShareUsd,
+          consolidatorRevShareBps: effectiveRevShareBps,
+          consolidatorRevShareUsd: effectiveRevShareUsd,
           fxRateKesPerUsd: basePricing.fxRateKesPerUsd,
           payoutRatePerUsd: basePricing.payoutRatePerUsd,
           totalBuyerKesExclTax,
@@ -2049,6 +2111,116 @@ export const useZawiraStore = create<ZawiraStoreState>()(
 
       setShowArchitectureLabels: (show) => set({ showArchitectureLabels: show }),
 
+      referPartnerImporterKyb: ({ partnerId, companyName, kraPin, cr12Ref, directorContact }) => {
+        const cleanName = companyName.trim();
+        const cleanPin = kraPin.trim().toUpperCase();
+        const cleanCr12 = cr12Ref.trim().toUpperCase();
+        const cleanContact = directorContact.trim();
+        if (!cleanName || !cleanPin || !cleanCr12 || !cleanContact) {
+          return {
+            ok: false,
+            message: 'Please complete Company Name, KRA PIN, Form CR12 Ref, and Director Contact.',
+          };
+        }
+        const partner = getPartnerById(partnerId);
+        const resolvedPartnerId = partner?.partnerId ?? partnerId;
+        const resolvedPartnerName = partner?.legalName ?? 'Tier B Logistics Partner';
+        const nowIso = new Date(get().getNowMs()).toISOString();
+        const existingCount = get().partnerKybReferrals.filter(
+          (r) => r.partnerId === resolvedPartnerId
+        ).length;
+        const tagPrefix = resolvedPartnerId.replace(/[^0-9]/g, '').slice(0, 4) || '7712';
+        const importerTagId = `TAG-${tagPrefix}-${String(existingCount + 1).padStart(2, '0')}`;
+
+        const record: PartnerKybReferral = {
+          id: `kyb-ref-${Date.now().toString().slice(-5)}`,
+          partnerId: resolvedPartnerId,
+          partnerName: resolvedPartnerName,
+          importerTagId,
+          companyName: cleanName,
+          kraPin: cleanPin,
+          cr12Ref: cleanCr12,
+          directorContact: cleanContact,
+          submittedAtIso: nowIso,
+          elapsedMinutes: 1,
+          slaTargetHours: 24,
+          stages: {
+            cr12Kra: 'CLEARED',
+            smileIdUbo: 'IN_PROGRESS',
+            trmAml: 'PENDING',
+          },
+          status: 'PENDING_REVIEW',
+        };
+
+        set((st) => ({
+          partnerKybReferrals: [record, ...st.partnerKybReferrals],
+          notifications: [
+            {
+              id: `notif-kyb-${Date.now()}`,
+              title: 'Priority Partner KYB Submitted (<24h SLA)',
+              message: `${cleanName} tagged as ${importerTagId} under ${resolvedPartnerName}. CR12 & KRA PIN matched; SmileID UBO check running.`,
+              severity: 'info',
+              timestamp: nowIso,
+            },
+            ...st.notifications,
+          ],
+          lastBannerMessage: `Priority KYB submitted for ${cleanName} (${importerTagId}) \u2014 24h Fast-Track SLA active.`,
+        }));
+
+        return {
+          ok: true,
+          message: `${cleanName} queued in Priority Fast-Track KYB (${importerTagId}).`,
+        };
+      },
+
+      simulatePartnerKybInstantClear: (referralId) => {
+        const target = get().partnerKybReferrals.find((r) => r.id === referralId);
+        if (!target) {
+          return { ok: false, message: 'Referral record not found.' };
+        }
+        const nowIso = new Date(get().getNowMs()).toISOString();
+        const hrs = Math.floor(target.elapsedMinutes / 60);
+        const mins = target.elapsedMinutes % 60;
+        const durationLabel =
+          hrs > 0
+            ? `Cleared in ${hrs}h ${String(mins).padStart(2, '0')}m`
+            : `Cleared in 0h ${Math.max(12, mins)}m`;
+
+        set((st) => ({
+          partnerKybReferrals: st.partnerKybReferrals.map((r) =>
+            r.id === referralId
+              ? {
+                  ...r,
+                  stages: {
+                    cr12Kra: 'CLEARED',
+                    smileIdUbo: 'CLEARED',
+                    trmAml: 'CLEARED',
+                  },
+                  status: 'KYB_TIER_2_CLEARED',
+                  clearedAtIso: nowIso,
+                  clearedDurationLabel: durationLabel,
+                }
+              : r
+          ),
+          notifications: [
+            {
+              id: `notif-kyb-clear-${Date.now()}`,
+              title: 'KYB Tier 2 Cleared \u2014 Ready to Wire',
+              message: `${target.companyName} (${target.importerTagId}) passed SmileID UBO & TRM AML screening (${durationLabel}). Co-branded checkout link ready.`,
+              severity: 'success',
+              timestamp: nowIso,
+            },
+            ...st.notifications,
+          ],
+          lastBannerMessage: `${target.companyName} (${target.importerTagId}) is now KYB Tier 2 Cleared \u2014 Ready to Wire.`,
+        }));
+
+        return {
+          ok: true,
+          message: `${target.companyName} cleared KYB Tier 2 (${durationLabel}).`,
+        };
+      },
+
       raiseWarRoomTicket: (subject, orderRef) => {
         const nowIso = new Date(get().getNowMs()).toISOString();
         const ticket: WarRoomTicket = {
@@ -2074,6 +2246,7 @@ export const useZawiraStore = create<ZawiraStoreState>()(
         businessAccounts: state.businessAccounts,
         logisticsAccounts: state.logisticsAccounts,
         walletTopUps: state.walletTopUps,
+        partnerKybReferrals: state.partnerKybReferrals,
         activeRole: state.activeRole,
         supplierLanguage: state.supplierLanguage,
         virtualTimeOffsetMs: state.virtualTimeOffsetMs,

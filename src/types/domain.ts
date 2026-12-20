@@ -15,6 +15,12 @@ export type Incoterm =
 
 export type AcquisitionChannel = 'DIRECT' | 'EMBEDDED_CONSOLIDATOR';
 
+export type OriginationChannel = 'DIRECT' | 'PARTNER_REFERRAL';
+
+export type PartnerRoleType = 'CONSOLIDATOR' | 'CLEARING_AGENT';
+
+export type PartnerKybStageStatus = 'CLEARED' | 'IN_PROGRESS' | 'PENDING';
+
 export type CorridorCode = 'KE_CN' | 'KE_AE';
 
 export type PayoutCurrency = 'RMB' | 'AED';
@@ -45,6 +51,42 @@ export type DisputeOutcome =
   | 'FULL_RELEASE'
   | 'FULL_REFUND'
   | 'PROPORTIONAL_SPLIT';
+
+export interface LogisticsPartnerProfile {
+  partnerId: string;
+  legalName: string;
+  shortName: string;
+  roleType: PartnerRoleType;
+  hubLocation: string;
+  corridorFocus: string;
+  mode2RevShareBps: number;
+  mode1TailBps: number;
+  settlementRail: string;
+  licenseRef: string;
+  contactDesk: string;
+}
+
+export interface PartnerKybReferral {
+  id: string;
+  partnerId: string;
+  partnerName: string;
+  importerTagId: string;
+  companyName: string;
+  kraPin: string;
+  cr12Ref: string;
+  directorContact: string;
+  submittedAtIso: string;
+  elapsedMinutes: number;
+  slaTargetHours: number;
+  stages: {
+    cr12Kra: PartnerKybStageStatus;
+    smileIdUbo: PartnerKybStageStatus;
+    trmAml: PartnerKybStageStatus;
+  };
+  status: 'PENDING_REVIEW' | 'KYB_TIER_2_CLEARED';
+  clearedAtIso?: string;
+  clearedDurationLabel?: string;
+}
 
 export interface NetworkBusiness {
   businessId: string;
@@ -231,6 +273,16 @@ export interface TradeOrder {
   mode: TradeMode;
   incoterm: Incoterm;
   channel: AcquisitionChannel;
+  originationChannel?: OriginationChannel;
+  originatingPartnerId?: string;
+  originatingPartnerName?: string;
+  partnerTagId?: string;
+  partnerCommissionBps?: number;
+  partnerCommissionUsd?: number;
+  hsCode?: string;
+  cartonCount?: number;
+  idfUcrRef?: string;
+  buyerKraPin?: string;
   corridor: CorridorCode;
   payoutCurrency: PayoutCurrency;
   counterpartyType?: CounterpartyType;

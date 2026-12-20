@@ -1,6 +1,6 @@
 import { MAX_DEMO_TX_USD, parseSafeAmount, sanitizeCurrencyInput } from '@/utils/sanitizeAmount';
 import React, { useMemo, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowRight,
@@ -16,6 +16,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { COMPLIANCE_LIMITS, REFERENCE_FX } from '@/config/constants';
+import { getPartnerById } from '@/config/partnerDirectory';
 import { calculateTradePricing } from '@/engine/unitEconomics';
 import { generateMultiOtcRfq } from '@/services/mockOffchainService';
 import {
@@ -38,11 +39,16 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 
 export const CreateOrderPage: React.FC = () => {
   const navigate = useNavigate();
+  const { partnerId: routePartnerId } = useParams<{ partnerId?: string }>();
   const [searchParams] = useSearchParams();
   const preferWalletRail = searchParams.get('rail') === 'ZAWIRA_BALANCE';
+  const activePartner = getPartnerById(routePartnerId ?? searchParams.get('partner'));
+  const queryPartnerTagId = searchParams.get('tag') ?? undefined;
+  const queryReferredCompany = searchParams.get('importer') ?? undefined;
 
   const authSession = useZawiraStore((s) => s.authSession);
   const businessAccounts = useZawiraStore((s) => s.businessAccounts);
+  const quickLoginBusiness = useZawiraStore((s) => s.quickLoginBusiness);
   const quoteDraft = useZawiraStore((s) => s.quoteDraft);
   const createOrder = useZawiraStore((s) => s.createOrder);
   const getNowMs = useZawiraStore((s) => s.getNowMs);
@@ -62,18 +68,20 @@ export const CreateOrderPage: React.FC = () => {
   );
 
   const [flow, setFlow] = useState<RecipientFlow>(
-    preferWalletRail
-      ? 'NETWORK_CLOSED_LOOP'
-      : quoteDraft.mode === 'MODE_1_DIRECT'
-        ? 'EXTERNAL_DIRECT'
-        : 'EXTERNAL_ESCROW'
+    activePartner
+      ? 'EXTERNAL_ESCROW'
+      : preferWalletRail
+        ? 'NETWORK_CLOSED_LOOP'
+        : quoteDraft.mode === 'MODE_1_DIRECT'
+          ? 'EXTERNAL_DIRECT'
+          : 'EXTERNAL_ESCROW'
   );
   const [networkMode, setNetworkMode] = useState<TradeMode>('MODE_1_DIRECT');
   const [networkQuery, setNetworkQuery] = useState('');
   const [selectedBizId, setSelectedBizId] = useState<string>(networkDirectory[0]?.id ?? '');
 
   const [corridor, setCorridor] = useState<CorridorCode>(quoteDraft.corridor);
-  const [channel, setChannel] = useState<AcquisitionChannel>(quoteDraft.channel);
+  const [channel, setChannel] = useState<AcquisitionChannel>(activePartner ? 'EMBEDDED_CONSOLIDATOR' : quoteDraft.channel);
   const [incoterm, setIncoterm] = useState<Incoterm>('FOB_LOADING_PORT');
   const [inspectionHours, setInspectionHours] = useState<number>(48);
   const [rawPrincipal, setRawPrincipal] = useState<string>(
@@ -97,7 +105,7 @@ export const CreateOrderPage: React.FC = () => {
   const [supplierBankRef, setSupplierBankRef] = useState(
     corridor === 'KE_CN' ? 'CN-BOC-SZ-8829104' : 'AE-ENBD-DXB-449102'
   );
-  const [consolidatorName] = useState('Guangzhou Apex Cargo Consolidators Ltd');
+  const [consolidatorName] = useState(activePartner?.legalName ?? 'Baiyun Consolidation Hub Ltd');
   const [rfqNonce, setRfqNonce] = useState(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -262,24 +270,77 @@ export const CreateOrderPage: React.FC = () => {
       supplierCompany: isClosedLoop ? selectedNetworkBiz!.legalName : supplierCompany.trim(),
       supplierCity: isClosedLoop ? selectedNetworkBiz!.country : supplierCity.trim(),
       supplierBankRef: isClosedLoop ? selectedNetworkBiz!.viban : supplierBankRef.trim(),
-      consolidatorName,
-      consolidatorHub: effectiveCorridor === 'KE_CN' ? 'Guangzhou / Yiwu Hub' : 'Jebel Ali Dubai Hub',
+      consolidatorName: activePartner ? activePartner.legalName : consolidatorName,
+      consolidatorHub: activePartner
+        ? activePartner.hubLocation
+        : effectiveCorridor === 'KE_CN'
+          ? 'Guangzhou / Yiwu Hub'
+          : 'Jebel Ali Dubai Hub',
       inspectionWindowHours: inspectionHours,
       fundingRail,
       counterpartyType: isClosedLoop ? 'ZAWIRA_NETWORK' : 'EXTERNAL_TRUST_LINK',
       networkBusinessId: isClosedLoop ? selectedNetworkBiz!.zawiraId : undefined,
       networkHandle: isClosedLoop ? selectedNetworkBiz!.handle : undefined,
+      originationChannel: activePartner ? 'PARTNER_REFERRAL' : 'DIRECT',
+      originatingPartnerId: activePartner?.partnerId,
+      originatingPartnerName: activePartner?.legalName,
+      partnerTagId: queryPartnerTagId,
     });
 
     if (!res.ok) {
       setErrorMsg(res.message);
       return;
     }
+    if (activePartner && authSession?.kind !== 'BUSINESS' && businessAccounts[0]) {
+      quickLoginBusiness(businessAccounts[0].id);
+    }
     navigate(`/app/orders/${res.orderId}`);
   };
 
   return (
     <div className="space-y-6">
+      {/* Co-Branded Partner Checkout Banner (Day-1 Proof of Neutrality) */}
+      {activePartner && (
+        <div className="rounded-2xl border border-[#0F5132]/25 bg-[#FFFFFF] p-5 shadow-sm">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#0F5132]/25 bg-[#0F5132]/10 px-3 py-1 text-xs font-semibold text-[#0F5132]">
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  Neutral Payment Infrastructure &middot; Partner-Attributed
+                </span>
+                <span className="rounded-full bg-[#EFECE6] px-2.5 py-1 text-[11px] font-semibold text-[#18181B] tabular-nums">
+                  {activePartner.partnerId}
+                </span>
+                {queryPartnerTagId && (
+                  <span className="rounded-full border border-[#D8D2C6] bg-[#F7F5F0] px-2.5 py-1 text-[11px] font-semibold text-[#18181B] tabular-nums">
+                    Importer Tag: {queryPartnerTagId}
+                  </span>
+                )}
+              </div>
+              <h2 className="font-heading text-lg font-bold tracking-tight text-[#18181B] sm:text-xl">
+                Escrow &amp; FX Powered by Zawira &mdash; Freight &amp; Verification by{' '}
+                <span className="text-[#0F5132]">{activePartner.legalName}</span>
+              </h2>
+              <p className="text-xs text-[#52525B]">
+                1st-Name Bank Trust &middot; Protected Trade Escrow &middot; Regulated USD Settlement.
+                {queryReferredCompany
+                  ? ` Pre-tagged for ${queryReferredCompany}. `
+                  : ' '}
+                Every Mode 2 escrow (0.25%) and Mode 1 repeat wire (0.05% lifetime tail) submitted here
+                is permanently attributed to {activePartner.shortName}.
+              </p>
+            </div>
+            <Link
+              to={`/consolidator?partner=${encodeURIComponent(activePartner.partnerId)}`}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#D8D2C6] bg-[#F7F5F0] px-3.5 py-2 text-xs font-semibold text-[#18181B] transition hover:bg-[#EFECE6]"
+            >
+              &larr; Back to Partner Attribution Ledger
+            </Link>
+          </div>
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>

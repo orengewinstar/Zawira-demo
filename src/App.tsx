@@ -169,6 +169,16 @@ export default function App() {
           }
         />
 
+        {/* Co-Branded Partner Checkout Link (Proving the Partner Owns the Client) */}
+        <Route
+          path="/checkout/partner/:partnerId"
+          element={
+            <AppShell>
+              <CreateOrderPage />
+            </AppShell>
+          }
+        />
+
         {/* Dedicated Zawira Admin Console (orengewinstar254@gmail.com ONLY) */}
         <Route
           path="/admin"

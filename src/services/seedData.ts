@@ -14,6 +14,7 @@ import {
   type CorridorCode,
   type Incoterm,
   type NotificationItem,
+  type OriginationChannel,
   type TradeMode,
   type TradeOrder,
 } from '@/types/domain';
@@ -29,7 +30,7 @@ export const DEFAULT_KYB_PROFILE: CorporateKybProfile = {
   smileIdReference: 'SMILE-KE-KYB-884129-PASS',
   verifiedAt: '2026-11-18T09:14:00.000Z',
   trustBank: 'NCBA Bank Kenya',
-  trustAccountName: 'Savannah Hardware & Solar Distributors Ltd — Zawira Trust Sub-Account',
+  trustAccountName: 'Savannah Hardware & Solar Distributors Ltd \u2014 Zawira Trust Sub-Account',
   trustAccountNumber: '0100-ZWR-884120',
   rtgsSwiftCode: 'CBAFKENX',
   pesalinkAlias: 'ZWR-SAVANNAH-01',
@@ -53,6 +54,15 @@ function makeBaseOrder(p: {
   supplierBankRef: string;
   consolidatorName?: string;
   consolidatorHub?: string;
+  originationChannel?: OriginationChannel;
+  originatingPartnerId?: string;
+  originatingPartnerName?: string;
+  partnerTagId?: string;
+  partnerCommissionBps?: number;
+  partnerCommissionUsd?: number;
+  hsCode?: string;
+  cartonCount?: number;
+  idfUcrRef?: string;
 }): TradeOrder {
   const pricing = calculateTradePricing({
     principalUsd: 50_000,
@@ -71,6 +81,16 @@ function makeBaseOrder(p: {
     mode: p.mode,
     incoterm: p.incoterm,
     channel: p.channel,
+    originationChannel: p.originationChannel ?? 'DIRECT',
+    originatingPartnerId: p.originatingPartnerId,
+    originatingPartnerName: p.originatingPartnerName,
+    partnerTagId: p.partnerTagId,
+    partnerCommissionBps: p.partnerCommissionBps ?? pricing.consolidatorRevShareBps,
+    partnerCommissionUsd: p.partnerCommissionUsd ?? pricing.consolidatorRevShareUsd,
+    hsCode: p.hsCode,
+    cartonCount: p.cartonCount,
+    idfUcrRef: p.idfUcrRef,
+    buyerKraPin: DEFAULT_KYB_PROFILE.kraPin,
     corridor: p.corridor,
     payoutCurrency: pricing.payoutCurrency,
     state: p.state,
@@ -91,11 +111,13 @@ function makeBaseOrder(p: {
     consolidatorName:
       p.consolidatorName ??
       (p.mode === 'MODE_2_ESCROW'
-        ? 'Guangzhou Apex Cargo Consolidators Ltd'
+        ? 'Baiyun Consolidation Hub Ltd'
         : 'Not Required (Mode 1 Direct)'),
     consolidatorHub:
       p.consolidatorHub ??
-      (p.mode === 'MODE_2_ESCROW' ? 'Baiyun Warehouse Hub, Guangzhou' : 'Direct Settlement'),
+      (p.mode === 'MODE_2_ESCROW'
+        ? 'Guangzhou Baiyun Cargo Terminal, China'
+        : 'Direct Settlement'),
     consolidatorAddress: DEMO_ACTOR_ADDRESSES.CONSOLIDATOR_GZ,
     clearingAgentName: 'Kilindini Maritime Clearing Ltd',
     clearingAgentAddress: DEMO_ACTOR_ADDRESSES.CLEARING_AGENT_MBA,
@@ -164,22 +186,33 @@ export function createInitialSeedData(nowMs: number): {
   const day = 86_400_000;
   const hr = 3_600_000;
 
-  // 1. Settled Mode 2 FOB Guangzhou (Embedded Consolidator)
+  // 1. Settled Mode 2 FOB Guangzhou (Partner-Attributed: Baiyun Consolidation Hub Ltd -> 0.25%)
   const o1 = makeBaseOrder({
     id: 'ord-0841',
     orderRef: 'ZWR-2026-0841',
     onchainTradeId: 1,
     invoiceNumber: 'PI-GZ-2026-1190',
-    cargoDescription: '40ft Container — Industrial Hybrid Inverters & Lithium Packs (240 Units)',
+    cargoDescription: '40ft Container \u2014 Industrial Hybrid Inverters & Lithium Packs (240 Units)',
     mode: 'MODE_2_ESCROW',
     incoterm: 'FOB_LOADING_PORT',
     channel: 'EMBEDDED_CONSOLIDATOR',
+    originationChannel: 'PARTNER_REFERRAL',
+    originatingPartnerId: 'ZWR-LOG-771204',
+    originatingPartnerName: 'Baiyun Consolidation Hub Ltd',
+    partnerTagId: 'TAG-7712-01',
+    partnerCommissionBps: 25,
+    partnerCommissionUsd: 125,
+    hsCode: '8504.40.00 (Hybrid Solar Inverters & Lithium Packs)',
+    cartonCount: 240,
+    idfUcrRef: 'IDF-KE-2026-0841 / UCR-MBA-0841',
     corridor: 'KE_CN',
     state: TradeState.SETTLED_RELEASED,
     createdAtMs: nowMs - 4 * day,
     supplierCompany: 'Shenzhen SunPeak Power Technology Co., Ltd',
     supplierCity: 'Shenzhen, Guangdong, China',
-    supplierBankRef: 'Bank of China Shenzhen •••• 7741 (Onshore RMB)',
+    supplierBankRef: 'Bank of China Shenzhen \u2022\u2022\u2022\u2022 7741 (Onshore RMB)',
+    consolidatorName: 'Baiyun Consolidation Hub Ltd',
+    consolidatorHub: 'Guangzhou Baiyun Cargo Terminal, China',
   });
   o1.lockExpirationMs = nowMs + 26 * day;
   o1.supplierPayoutSettledAt = new Date(nowMs - 2 * day).toISOString();
@@ -187,9 +220,9 @@ export function createInitialSeedData(nowMs: number): {
     id: 'att-0841-1',
     type: 'ORIGIN_WAREHOUSE_RECEIPT',
     submittedByRole: 'CONSOLIDATOR',
-    submittedByName: 'Chen Wei (Guangzhou Apex Cargo)',
+    submittedByName: 'Chen Wei (Baiyun Consolidation Hub Ltd)',
     locationLabel: 'Baiyun Bonded Warehouse Bay 14, Guangzhou',
-    geoCoordinates: '23.1579° N, 113.2732° E',
+    geoCoordinates: '23.1579\u00b0 N, 113.2732\u00b0 E',
     fileName: 'WR-GZ-0841-geotagged-inspection.jpg',
     mimeType: 'image/jpeg',
     sha256Hash: '0x9a4b22334455667788990011aabbccddeeff11223344556677889900aabbccdd',
@@ -202,7 +235,7 @@ export function createInitialSeedData(nowMs: number): {
   o1.onchainTxs.push(
     {
       id: 'tx-1a',
-      action: 'ApexEscrow.fundOrder (#1 — $50,000 Locked)',
+      action: 'ApexEscrow.fundOrder (#1 \u2014 $50,000 Locked)',
       txHash: tx1a,
       mode: 'LIVE_ARC_TESTNET',
       timestamp: new Date(nowMs - 4 * day + hr).toISOString(),
@@ -227,7 +260,7 @@ export function createInitialSeedData(nowMs: number): {
       actorRole: 'CFO',
       actorName: 'Wanjiku Mwangi',
       timestamp: new Date(nowMs - 4 * day + hr).toISOString(),
-      summary: 'RTGS trust funded; $50,000 locked in ApexEscrow ($0 Client Yield).',
+      summary: 'RTGS trust funded; $50,000 locked in Protected Trade Escrow ($0 Client Yield).',
       txHash: tx1a,
     },
     {
@@ -237,27 +270,36 @@ export function createInitialSeedData(nowMs: number): {
       actorRole: 'CONSOLIDATOR',
       actorName: 'Chen Wei',
       timestamp: new Date(nowMs - 2 * day).toISOString(),
-      summary: 'SHA-256 Warehouse Receipt attested; ¥333,230 RMB settled via HashKey.',
+      summary: 'SHA-256 Warehouse Receipt attested; \u00a5333,230 RMB settled via HashKey.',
       txHash: tx1b,
     }
   );
 
-  // 2. Settled Mode 1 Direct Repeat UAE
+  // 2. Settled Mode 1 Direct Repeat UAE (Partner-Attributed Lifetime Tail: 0.05% = $25.00)
   const o2 = makeBaseOrder({
     id: 'ord-0842',
     orderRef: 'ZWR-2026-0842',
     onchainTradeId: 2,
     invoiceNumber: 'INV-DXB-2026-4402',
-    cargoDescription: 'Order #4 Repeat Restock — Commercial Switchgear & Copper Busbars',
+    cargoDescription: 'Order #4 Repeat Restock \u2014 Commercial Switchgear & Copper Busbars',
     mode: 'MODE_1_DIRECT',
     incoterm: 'FOB_LOADING_PORT',
     channel: 'DIRECT',
+    originationChannel: 'PARTNER_REFERRAL',
+    originatingPartnerId: 'ZWR-LOG-771204',
+    originatingPartnerName: 'Baiyun Consolidation Hub Ltd',
+    partnerTagId: 'TAG-7712-01',
+    partnerCommissionBps: 5,
+    partnerCommissionUsd: 25,
+    hsCode: '8537.10.00 (Commercial Switchgear & Copper Busbars)',
+    cartonCount: 86,
+    idfUcrRef: 'IDF-KE-2026-0842 / UCR-MBA-0842',
     corridor: 'KE_AE',
     state: TradeState.SETTLED_RELEASED,
     createdAtMs: nowMs - 2 * day,
     supplierCompany: 'Al Noor Industrial Trading LLC',
     supplierCity: 'Jebel Ali Free Zone, Dubai, UAE',
-    supplierBankRef: 'Emirates NBD •••• 3902 (Onshore AED)',
+    supplierBankRef: 'Emirates NBD \u2022\u2022\u2022\u2022 3902 (Onshore AED)',
   });
   const tx2 = '0xa3c7c3a9d9a1f36026ba479778ffe2d0d15a9fbf3fe5cdb5c1d82689e9a903f1';
   o2.supplierPayoutSettledAt = new Date(nowMs - 2 * day + 22 * 60_000).toISOString();
@@ -277,32 +319,44 @@ export function createInitialSeedData(nowMs: number): {
     actorRole: 'CFO',
     actorName: 'Wanjiku Mwangi',
     timestamp: o2.supplierPayoutSettledAt,
-    summary: 'Atomic settleDirect() completed; AED 183,625 landed onshore via Fuze in 22 min.',
+    summary:
+      'Atomic Mode 1 settlement completed; AED 183,625 landed onshore via Fuze in 22 min. Partner 0.05% lifetime tail ($25.00) accrued.',
     txHash: tx2,
   });
 
-  // 3. Active Mode 2 DAP Mombasa in FUNDED_IN_TRANSIT
+  // 3. Active Mode 2 DAP Mombasa in FUNDED_IN_TRANSIT (Partner-Attributed: Baiyun -> 0.25% Locked)
   const o3 = makeBaseOrder({
     id: 'ord-0843',
     orderRef: 'ZWR-2026-0843',
     onchainTradeId: 3,
     invoiceNumber: 'PI-SZ-2026-8820',
-    cargoDescription: 'Monocrystalline 580W Solar Panels — 420 Units (DAP Mombasa Port)',
+    cargoDescription: 'Monocrystalline 580W Solar Panels \u2014 420 Units (DAP Mombasa Port)',
     mode: 'MODE_2_ESCROW',
     incoterm: 'DAP_BUYER_WAREHOUSE',
     channel: 'EMBEDDED_CONSOLIDATOR',
+    originationChannel: 'PARTNER_REFERRAL',
+    originatingPartnerId: 'ZWR-LOG-771204',
+    originatingPartnerName: 'Baiyun Consolidation Hub Ltd',
+    partnerTagId: 'TAG-7712-02',
+    partnerCommissionBps: 25,
+    partnerCommissionUsd: 125,
+    hsCode: '8541.43.00 (Monocrystalline 580W Photovoltaic Modules)',
+    cartonCount: 420,
+    idfUcrRef: 'IDF-KE-2026-0843 / UCR-MBA-0843',
     corridor: 'KE_CN',
     state: TradeState.FUNDED_IN_TRANSIT,
     createdAtMs: nowMs - day,
     supplierCompany: 'Shenzhen Jingke Photovoltaic Co., Ltd',
     supplierCity: 'Shenzhen, China',
-    supplierBankRef: 'ICBC Shenzhen •••• 9912 (Onshore RMB)',
+    supplierBankRef: 'ICBC Shenzhen \u2022\u2022\u2022\u2022 9912 (Onshore RMB)',
+    consolidatorName: 'Baiyun Consolidation Hub Ltd',
+    consolidatorHub: 'Guangzhou Baiyun Cargo Terminal, China',
   });
   o3.lockExpirationMs = nowMs + (COMPLIANCE_LIMITS.DEFAULT_ESCROW_LOCK_DAYS - 1) * day;
   const tx3 = '0x06bdf7ea2f15a5e1b3353d5d1cf1a190948101717719aa9fe97e9aae794499ca';
   o3.onchainTxs.push({
     id: 'tx-3a',
-    action: 'ApexEscrow.fundOrder (#3 — $50,000 Locked)',
+    action: 'ApexEscrow.fundOrder (#3 \u2014 $50,000 Locked)',
     txHash: tx3,
     mode: 'LIVE_ARC_TESTNET',
     timestamp: new Date(nowMs - day + hr).toISOString(),
@@ -316,7 +370,7 @@ export function createInitialSeedData(nowMs: number): {
     actorRole: 'CFO',
     actorName: 'Wanjiku Mwangi',
     timestamp: new Date(nowMs - day + hr).toISOString(),
-    summary: 'Funded via NCBA RTGS; $50,000 locked on Arc Testnet awaiting origin/port verification.',
+    summary: 'Funded via NCBA RTGS; $50,000 locked awaiting origin/port verification.',
     txHash: tx3,
   });
 
@@ -334,12 +388,15 @@ export function createInitialSeedData(nowMs: number): {
     createdAtMs: nowMs - 2 * 60_000,
     supplierCompany: 'Yiwu Shengda Electrical Equipment Co., Ltd',
     supplierCity: 'Yiwu, Zhejiang, China',
-    supplierBankRef: 'China Merchants Bank •••• 6120 (Onshore RMB)',
-    consolidatorName: 'Yiwu Sino-East Africa Consolidation Hub',
-    consolidatorHub: 'Yiwu Bonded Logistics Park, Zhejiang',
+    supplierBankRef: 'China Merchants Bank \u2022\u2022\u2022\u2022 6120 (Onshore RMB)',
+    consolidatorName: 'Baiyun Consolidation Hub Ltd',
+    consolidatorHub: 'Guangzhou Baiyun Cargo Terminal, China',
+    hsCode: '9405.42.00 (Commercial LED Industrial Floodlights)',
+    cartonCount: 165,
+    idfUcrRef: 'IDF-KE-2026-0844 / UCR-MBA-0844',
   });
 
-  // 5. Active DAP Mombasa in 48h INSPECTION_WINDOW
+  // 5. Active DAP Mombasa in 48h INSPECTION_WINDOW (Partner-Attributed: Kilindini Maritime Clearing -> 0.25%)
   const o5 = makeBaseOrder({
     id: 'ord-0845',
     orderRef: 'ZWR-2026-0845',
@@ -348,13 +405,22 @@ export function createInitialSeedData(nowMs: number): {
     cargoDescription: 'Commercial Cold-Room Compressors & Copper Coils (DAP Mombasa)',
     mode: 'MODE_2_ESCROW',
     incoterm: 'DAP_BUYER_WAREHOUSE',
-    channel: 'DIRECT',
+    channel: 'EMBEDDED_CONSOLIDATOR',
+    originationChannel: 'PARTNER_REFERRAL',
+    originatingPartnerId: 'ZWR-LOG-882910',
+    originatingPartnerName: 'Kilindini Maritime Clearing Ltd',
+    partnerTagId: 'TAG-8829-01',
+    partnerCommissionBps: 25,
+    partnerCommissionUsd: 125,
+    hsCode: '8418.69.00 (Commercial Cold-Room Compressors & Copper Coils)',
+    cartonCount: 118,
+    idfUcrRef: 'IDF-KE-2026-0845 / UCR-MBA-0845',
     corridor: 'KE_CN',
     state: TradeState.INSPECTION_WINDOW,
     createdAtMs: nowMs - 5 * day,
     supplierCompany: 'Guangzhou Kaili Refrigeration Machinery Ltd',
     supplierCity: 'Guangzhou, China',
-    supplierBankRef: 'Bank of Communications •••• 5019 (Onshore RMB)',
+    supplierBankRef: 'Bank of Communications \u2022\u2022\u2022\u2022 5019 (Onshore RMB)',
   });
   o5.lockExpirationMs = nowMs + 25 * day;
   o5.inspectionDeadlineMs = nowMs + 42 * hr;
@@ -362,9 +428,9 @@ export function createInitialSeedData(nowMs: number): {
     id: 'att-0845-1',
     type: 'PORT_ARRIVAL_PROOF',
     submittedByRole: 'CLEARING_AGENT',
-    submittedByName: 'Hassan Juma (Kilindini Maritime Clearing)',
-    locationLabel: 'Port of Mombasa — Berth 19 ICD Gate',
-    geoCoordinates: '4.0435° S, 39.6682° E',
+    submittedByName: 'Hassan Juma (Kilindini Maritime Clearing Ltd)',
+    locationLabel: 'Port of Mombasa \u2014 Berth 19 ICD Gate',
+    geoCoordinates: '4.0435\u00b0 S, 39.6682\u00b0 E',
     fileName: 'MBA-Berth19-arrival-container-seal.jpg',
     mimeType: 'image/jpeg',
     sha256Hash: '0x4f7a11223344556677889900aabbccddeeff0011223344556677889900778899',
@@ -380,7 +446,7 @@ export function createInitialSeedData(nowMs: number): {
       actorRole: 'CFO',
       actorName: 'Wanjiku Mwangi',
       timestamp: new Date(nowMs - 5 * day + hr).toISOString(),
-      summary: 'Funded via NCBA RTGS; $50,000 locked in ApexEscrow.',
+      summary: 'Funded via NCBA RTGS; $50,000 locked in Protected Trade Escrow.',
     },
     {
       id: 'h-5c',
@@ -421,7 +487,7 @@ export function createInitialSeedData(nowMs: number): {
     {
       id: 'notif-3',
       title: 'Mode 1 Direct Repeat Settled',
-      message: 'ZWR-2026-0842 settled AED 183,625.00 to Al Noor Industrial LLC in 22 min.',
+      message: 'ZWR-2026-0842 settled AED 183,625.00 to Al Noor Industrial LLC in 22 min (0.05% partner tail accrued).',
       severity: 'success',
       timestamp: new Date(nowMs - 2 * day).toISOString(),
       orderRef: 'ZWR-2026-0842',

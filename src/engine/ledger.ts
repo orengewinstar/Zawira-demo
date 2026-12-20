@@ -81,7 +81,7 @@ export const CHART_OF_ACCOUNTS: Record<AccountCode, AccountDefinition> = {
   },
   '2060': {
     code: '2060',
-    name: 'Consolidator Rev-Share Payable (0.25%)',
+    name: 'Partner & Consolidator Rev-Share Payable (T+1 PesaLink/RTGS)',
     category: 'LIABILITY',
     normalBalance: 'CREDIT',
   },
@@ -111,7 +111,7 @@ export const CHART_OF_ACCOUNTS: Record<AccountCode, AccountDefinition> = {
   },
   '4080': {
     code: '4080',
-    name: 'Corporate Treasury Yield Revenue (Bucket A — Circle USYC)',
+    name: 'Zawira Corporate Treasury Yield Revenue (Bucket A - Retained USD Fees Only)',
     category: 'REVENUE',
     normalBalance: 'CREDIT',
   },
@@ -142,7 +142,7 @@ export const CHART_OF_ACCOUNTS: Record<AccountCode, AccountDefinition> = {
   },
   '5040': {
     code: '5040',
-    name: 'Embedded Consolidator Rev-Share Expense (0.25%)',
+    name: 'Partner Attribution Rev-Share Expense (0.25% M2 / 0.05% M1 Tail)',
     category: 'COST',
     normalBalance: 'DEBIT',
   },
@@ -217,14 +217,14 @@ export function createWalletTopUpJournal(params: {
       '2015',
       0,
       params.amountUsd,
-      '1:1 digital dollar credit (MockSettlementUSDC · 0.00% deposit fee)'
+      '1:1 Regulated USD Settlement credit (0.00% deposit fee)'
     ),
   ];
   return buildJournalEntry({
     orderId: params.topUpId,
     orderRef: params.topUpId,
     eventType: 'WALLET_TOPUP',
-    description: `1st-name corporate wire top-up via ${params.bankName} ($${params.amountUsd.toLocaleString()} credited 1:1 to Zawira Wallet)`,
+    description: `1st-name corporate wire top-up via ${params.bankName} ($${params.amountUsd.toLocaleString()} credited 1:1)`,
     lines,
     txHash: params.txHash,
     timestamp: params.timestamp,
@@ -240,7 +240,7 @@ export function createEscrowFundingJournal(
     order.fxFeeUsd + order.escrowFeeUsd + order.kraExciseUsd + order.kraVatUsd
   );
   const lines: JournalLine[] = [
-    makeLine('1020', order.principalUsd, 0, 'Arc Testnet ApexEscrow lock ($0 client yield)'),
+    makeLine('1020', order.principalUsd, 0, 'Protected Trade Escrow principal lock ($0 client yield)'),
     makeLine('2010', 0, order.principalUsd, '100% ring-fenced buyer principal liability'),
     makeLine('1030', feeTotal, 0, 'Fee & statutory KRA tax collection'),
     makeLine('2020', 0, order.fxFeeUsd, 'Deferred FX spread share'),
@@ -253,7 +253,7 @@ export function createEscrowFundingJournal(
     orderId: order.id,
     orderRef: order.orderRef,
     eventType: 'ESCROW_FUNDING',
-    description: `Mode 2 funding & Arc Testnet escrow lock for ${order.orderRef} ($${order.principalUsd.toLocaleString()} principal + $${order.blendedFeeUsd.toFixed(2)} fee)`,
+    description: `Mode 2 funding & escrow lock for ${order.orderRef} ($${order.principalUsd.toLocaleString()} principal + $${order.blendedFeeUsd.toFixed(2)} fee)`,
     lines,
     txHash,
     timestamp,
@@ -273,7 +273,7 @@ export function createMode1DirectSettlementJournal(
 
   const lines: JournalLine[] = isClosedLoop
     ? [
-        makeLine('1010', order.principalUsd, 0, 'Sender 1st-name trust / Zawira balance debit'),
+        makeLine('1010', order.principalUsd, 0, 'Sender 1st-name trust balance debit'),
         makeLine(
           '2015',
           0,
@@ -301,6 +301,25 @@ export function createMode1DirectSettlementJournal(
     makeLine('5030', FEE_RULES.COMPLIANCE_APIS_USD, 0, 'SmileID / TRM Labs / Notabene APIs'),
     makeLine('2070', 0, directCosts, 'Accrued rail & compliance payables')
   );
+
+  const partnerTailUsd =
+    order.partnerCommissionUsd && order.partnerCommissionUsd > 0
+      ? round2(order.partnerCommissionUsd)
+      : 0;
+  if (partnerTailUsd > 0) {
+    const tailBps = order.partnerCommissionBps ?? 5;
+    const partnerPayee =
+      order.originatingPartnerName ?? order.originatingPartnerId ?? order.consolidatorName;
+    lines.push(
+      makeLine(
+        '5040',
+        partnerTailUsd,
+        0,
+        `Partner Mode 1 repeat lifetime tail (${(tailBps / 100).toFixed(2)}%)`
+      ),
+      makeLine('2060', 0, partnerTailUsd, `Payable T+1 PesaLink/RTGS to ${partnerPayee}`)
+    );
+  }
 
   return buildJournalEntry({
     orderId: order.id,
@@ -331,7 +350,7 @@ export function createEscrowReleaseJournal(
     ...(isClosedLoop
       ? [
           makeLine('1010', order.principalUsd, 0, 'Ring-fenced custody backing recipient network ledger'),
-          makeLine('1020', 0, order.principalUsd, 'Release from ApexEscrow smart contract'),
+          makeLine('1020', 0, order.principalUsd, 'Release from Protected Trade Escrow'),
           makeLine(
             '2015',
             0,
@@ -357,15 +376,25 @@ export function createEscrowReleaseJournal(
     makeLine('2070', 0, vendorCosts, 'Accrued rail & compliance vendor payables'),
   ];
 
-  if (order.consolidatorRevShareUsd > 0) {
+  const partnerCommissionUsd =
+    order.partnerCommissionUsd && order.partnerCommissionUsd > 0
+      ? round2(order.partnerCommissionUsd)
+      : round2(order.consolidatorRevShareUsd);
+  const partnerCommissionBps =
+    order.partnerCommissionBps && order.partnerCommissionBps > 0
+      ? order.partnerCommissionBps
+      : order.consolidatorRevShareBps;
+  const partnerPayee = order.originatingPartnerName ?? order.consolidatorName;
+
+  if (partnerCommissionUsd > 0) {
     lines.push(
       makeLine(
         '5040',
-        order.consolidatorRevShareUsd,
+        partnerCommissionUsd,
         0,
-        `Embedded consolidator rev-share (${(order.consolidatorRevShareBps / 100).toFixed(2)}%)`
+        `Partner Mode 2 escrow rev-share (${(partnerCommissionBps / 100).toFixed(2)}%)`
       ),
-      makeLine('2060', 0, order.consolidatorRevShareUsd, `Payable to ${order.consolidatorName}`)
+      makeLine('2060', 0, partnerCommissionUsd, `Payable T+1 PesaLink/RTGS to ${partnerPayee}`)
     );
   }
 
@@ -374,8 +403,8 @@ export function createEscrowReleaseJournal(
     orderRef: order.orderRef,
     eventType: 'ESCROW_RELEASE_SETTLEMENT',
     description: isClosedLoop
-      ? `Closed-Loop Mode 2 Escrow release for ${order.orderRef} -> credited ${order.supplierCompany} (${order.networkBusinessId}) Zawira ledger`
-      : `Mode 2 Escrow release & revenue recognition for ${order.orderRef} (${order.channel === 'EMBEDDED_CONSOLIDATOR' ? 'Embedded Consolidator' : 'Direct Acquisition'})`,
+      ? `Closed-Loop Mode 2 Escrow release for ${order.orderRef} -> credited ${order.supplierCompany} (${order.networkBusinessId})`
+      : `Mode 2 Escrow release & revenue recognition for ${order.orderRef} (${order.originationChannel === 'PARTNER_REFERRAL' || order.channel === 'EMBEDDED_CONSOLIDATOR' ? 'Partner-Attributed' : 'Direct Acquisition'})`,
     lines,
     txHash,
     timestamp,
@@ -440,7 +469,7 @@ export function createDisputeSettlementJournal(
 
   const lines: JournalLine[] = [
     makeLine('2010', order.principalUsd, 0, 'Extinguish disputed client escrow principal liability'),
-    makeLine('1020', 0, order.principalUsd, 'Disburse principal from ApexEscrow per 2-of-3 ruling'),
+    makeLine('1020', 0, order.principalUsd, 'Disburse principal per 2-of-3 multi-sig ruling'),
     makeLine(
       '1040',
       split.arbitrationFeeUsd,
@@ -593,8 +622,8 @@ export function buildKraEtimsInvoice(order: TradeOrder, buyerKraPin: string): Kr
           : 'Kenya (KES) -> UAE (AED)',
     tradeModeLabel:
       order.mode === 'MODE_2_ESCROW'
-        ? 'Mode 2 — Protected B2B Trade Escrow'
-        : 'Mode 1 — Direct B2B Repeat Settlement',
+        ? 'Mode 2 \u2014 Protected B2B Trade Escrow'
+        : 'Mode 1 \u2014 Direct B2B Repeat Settlement',
     principalUsd: order.principalUsd,
     fxRateKesPerUsd: order.fxRateKesPerUsd,
     fxFeeUsd: order.fxFeeUsd,
