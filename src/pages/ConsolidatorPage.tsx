@@ -26,7 +26,7 @@ import {
   TIER_B_PARTNERS,
   buildPartnerCheckoutDisplayUrl,
   buildPartnerCheckoutPath,
-  computePartnerCommission,
+  computePartnerCommissionSplit,
   getPartnerById,
 } from '@/config/partnerDirectory';
 import { summarizeLedger } from '@/engine/ledger';
@@ -41,6 +41,7 @@ import {
 import { useZawiraStore } from '@/store/useZawiraStore';
 import {
   TradeState,
+  type PartnerCommissionPayout,
   type PartnerKybStageStatus,
   type TradeOrder,
 } from '@/types/domain';
@@ -214,22 +215,66 @@ export const ConsolidatorPage: React.FC = () => {
 
   const ledgerSummary = useMemo(() => summarizeLedger(journals), [journals]);
 
-  // Real-Time Attribution Ledger dataset
-  const attributedOrders = useMemo(() => {
-    return orders.filter((o) => {
-      const isAttributed =
-        Boolean(o.originatingPartnerId) || o.originationChannel === 'PARTNER_REFERRAL';
-      if (!isAttributed) return false;
-      if (ledgerScope === 'ALL_PARTNERS') return true;
-      return o.originatingPartnerId === activePartner.partnerId;
-    });
+  // Real-Time Attribution Ledger dataset (supports Full 0.25%, Mode 1 0.05% Tail, and Capped 0.15%/0.10% Cross-Partner Splits)
+  const attributionRows = useMemo(() => {
+    const rows: { rowKey: string; order: TradeOrder; payout: PartnerCommissionPayout }[] = [];
+
+    for (const order of orders) {
+      const payouts: PartnerCommissionPayout[] =
+        order.partnerCommissionPayouts && order.partnerCommissionPayouts.length > 0
+          ? order.partnerCommissionPayouts
+          : computePartnerCommissionSplit({
+              principalUsd: order.principalUsd,
+              mode: order.mode,
+              originatingPartnerId: order.originatingPartnerId,
+              verifyingPartnerId: order.verifyingPartnerId,
+            }).payouts;
+
+      for (const payout of payouts) {
+        if (ledgerScope === 'ACTIVE_PARTNER' && payout.partnerId !== activePartner.partnerId) {
+          continue;
+        }
+        rows.push({
+          rowKey: `${order.id}-${payout.partnerId}-${payout.role}`,
+          order,
+          payout,
+        });
+      }
+    }
+
+    return rows;
   }, [orders, ledgerScope, activePartner.partnerId]);
 
   const attributionMetrics = useMemo(() => {
     const uniqueImporters = new Set<string>();
-    attributedOrders.forEach((o) => {
-      uniqueImporters.add(o.partnerTagId ?? o.buyerCompany);
+    const seenOrderIds = new Set<string>();
+    let activeMode2Count = 0;
+    let activeMode2LockedUsd = 0;
+    let mode1RepeatVolumeUsd = 0;
+    let totalCommissionUsd = 0;
+
+    attributionRows.forEach(({ order, payout }) => {
+      uniqueImporters.add(order.partnerTagId ?? order.buyerCompany);
+      totalCommissionUsd += payout.usd;
+
+      if (!seenOrderIds.has(order.id)) {
+        seenOrderIds.add(order.id);
+        if (
+          order.mode === 'MODE_2_ESCROW' &&
+          (order.state === TradeState.FUNDED_IN_TRANSIT ||
+            order.state === TradeState.CUSTOMS_HOLD_EXTENDED ||
+            order.state === TradeState.INSPECTION_WINDOW ||
+            order.state === TradeState.CREATED)
+        ) {
+          activeMode2Count += 1;
+          activeMode2LockedUsd += order.principalUsd;
+        }
+        if (order.mode === 'MODE_1_DIRECT') {
+          mode1RepeatVolumeUsd += order.principalUsd;
+        }
+      }
     });
+
     partnerKybReferrals
       .filter(
         (r) =>
@@ -238,42 +283,16 @@ export const ConsolidatorPage: React.FC = () => {
       )
       .forEach((r) => uniqueImporters.add(r.importerTagId));
 
-    const activeMode2 = attributedOrders.filter(
-      (o) =>
-        o.mode === 'MODE_2_ESCROW' &&
-        (o.state === TradeState.FUNDED_IN_TRANSIT ||
-          o.state === TradeState.CUSTOMS_HOLD_EXTENDED ||
-          o.state === TradeState.INSPECTION_WINDOW ||
-          o.state === TradeState.CREATED)
-    );
-    const activeMode2LockedUsd = activeMode2.reduce((acc, o) => acc + o.principalUsd, 0);
-
-    const mode1RepeatVolumeUsd = attributedOrders
-      .filter((o) => o.mode === 'MODE_1_DIRECT')
-      .reduce((acc, o) => acc + o.principalUsd, 0);
-
-    const totalCommissionUsd = attributedOrders.reduce((acc, o) => {
-      const comm =
-        o.partnerCommissionUsd && o.partnerCommissionUsd > 0
-          ? o.partnerCommissionUsd
-          : computePartnerCommission({
-              principalUsd: o.principalUsd,
-              mode: o.mode,
-              originatingPartnerId: o.originatingPartnerId,
-            }).usd;
-      return acc + comm;
-    }, 0);
-
     return {
       taggedImportersCount: uniqueImporters.size,
-      activeMode2Count: activeMode2.length,
+      activeMode2Count,
       activeMode2LockedUsd,
       mode1RepeatVolumeUsd,
       totalCommissionUsd: Math.round(totalCommissionUsd * 100) / 100,
       totalCommissionKes:
         Math.round(totalCommissionUsd * REFERENCE_FX.KES_PER_USD * 100) / 100,
     };
-  }, [attributedOrders, partnerKybReferrals, ledgerScope, activePartner.partnerId]);
+  }, [attributionRows, partnerKybReferrals, ledgerScope, activePartner.partnerId]);
 
   const partnerKybQueue = useMemo(() => {
     return partnerKybReferrals.filter((r) =>
@@ -638,7 +657,7 @@ export const ConsolidatorPage: React.FC = () => {
             }`}
           >
             <Scale className="h-3.5 w-3.5 text-[#0F5132]" />
-            Attribution &amp; Commission Ledger ({attributedOrders.length})
+            Attribution &amp; Commission Ledger ({attributionRows.length})
           </button>
           <button
             type="button"
@@ -1144,30 +1163,20 @@ export const ConsolidatorPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#EFECE6]">
-                  {attributedOrders.map((order) => {
-                    const comm =
-                      order.partnerCommissionUsd && order.partnerCommissionUsd > 0
-                        ? {
-                            bps:
-                              order.partnerCommissionBps ??
-                              (order.mode === 'MODE_2_ESCROW' ? 25 : 5),
-                            usd: order.partnerCommissionUsd,
-                          }
-                        : computePartnerCommission({
-                            principalUsd: order.principalUsd,
-                            mode: order.mode,
-                            originatingPartnerId: order.originatingPartnerId,
-                          });
+                  {attributionRows.map(({ rowKey, order, payout }) => {
                     const st = getAttributionStatus(order);
+                    const isSplitPot =
+                      payout.role === 'ACTIVE_VERIFIER' ||
+                      payout.role === 'ORIGINATION_CREDIT';
                     const isMode2 = order.mode === 'MODE_2_ESCROW';
 
                     return (
-                      <tr key={order.id} className="hover:bg-[#F7F5F0]/60 transition-colors">
+                      <tr key={rowKey} className="hover:bg-[#F7F5F0]/60 transition-colors">
                         <td className="px-5 py-3.5">
                           <p className="font-semibold text-[#18181B]">{order.buyerCompany}</p>
                           <p className="mt-0.5 font-mono text-[10px] text-[#0F5132]">
-                            {order.partnerTagId ?? `TAG-${activePartner.partnerId.slice(-4)}`} &middot;{' '}
-                            {order.originatingPartnerId}
+                            {order.partnerTagId ?? `TAG-${payout.partnerId.slice(-4)}`} &middot;{' '}
+                            {payout.partnerId}
                           </p>
                         </td>
                         <td className="px-4 py-3.5">
@@ -1181,25 +1190,30 @@ export const ConsolidatorPage: React.FC = () => {
                         <td className="px-4 py-3.5">
                           <span
                             className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-                              isMode2
-                                ? 'border-[#0F5132]/25 bg-[#0F5132]/10 text-[#0F5132]'
-                                : 'border-[#D8D2C6] bg-[#EFECE6] text-[#18181B]'
+                              isSplitPot
+                                ? 'border-[#0F5132]/30 bg-[#ECFDF5] text-[#0F5132]'
+                                : isMode2
+                                  ? 'border-[#0F5132]/25 bg-[#0F5132]/10 text-[#0F5132]'
+                                  : 'border-[#D8D2C6] bg-[#EFECE6] text-[#18181B]'
                             }`}
                           >
-                            {isMode2
-                              ? `Mode 2 Escrow \u00b7 ${(comm.bps / 100).toFixed(2)}%`
-                              : `Mode 1 Repeat Tail \u00b7 ${(comm.bps / 100).toFixed(2)}%`}
+                            {payout.label}
                           </span>
+                          {isSplitPot && (
+                            <p className="mt-0.5 text-[10px] text-[#64615B]">
+                              Capped 0.25% Gatekeeper Pot (never double-paid)
+                            </p>
+                          )}
                         </td>
                         <td className="px-4 py-3.5 text-right font-mono-num font-semibold text-[#18181B] tabular-nums">
                           {formatUsd(order.principalUsd)}
                         </td>
                         <td className="px-4 py-3.5 text-right">
                           <p className="font-mono-num font-bold text-[#0F5132] tabular-nums">
-                            {formatUsd(comm.usd)}
+                            {formatUsd(payout.usd)}
                           </p>
                           <p className="font-mono-num text-[10px] text-[#64615B] tabular-nums">
-                            {formatKes(comm.usd * REFERENCE_FX.KES_PER_USD)}
+                            {formatKes(payout.usd * REFERENCE_FX.KES_PER_USD)}
                           </p>
                         </td>
                         <td className="px-4 py-3.5">
@@ -1222,7 +1236,7 @@ export const ConsolidatorPage: React.FC = () => {
                       </tr>
                     );
                   })}
-                  {attributedOrders.length === 0 && (
+                  {attributionRows.length === 0 && (
                     <tr>
                       <td colSpan={7} className="px-5 py-8 text-center text-xs text-[#64615B]">
                         No orders attributed to {activePartner.legalName} yet. Preview the
@@ -1238,9 +1252,10 @@ export const ConsolidatorPage: React.FC = () => {
             <div className="border-t border-[#E5E1D8] bg-[#F7F5F0] px-5 py-3 text-[11px] text-[#3F3F46] flex flex-wrap items-center justify-between gap-2">
               <p className="font-medium">
                 <span className="font-bold text-[#0F5132]">Neutral Software Guarantee:</span> Zawira
-                holds zero clearing licenses and operates zero warehouses. Tagged importers remain
-                attributed across Mode 2 escrows (0.25%) and Mode 1 repeat wires (0.05% lifetime
-                tail).
+                holds zero clearing licenses and operates zero warehouses. Importers remain 100%
+                free to ship with any agent (Cap. 24 compliant), while tagged referrals earn 0.25%
+                on Mode 2 escrows, 0.05% lifetime tail on Mode 1 repeat wires, and a capped 0.15%
+                Verifier / 0.10% Originator split on cross-partner Mode 2 shipments.
               </p>
               <span className="font-mono text-[10px] font-semibold text-[#0F5132]">
                 Trial Balance Variance: {formatUsd(ledgerSummary.varianceUsd)}

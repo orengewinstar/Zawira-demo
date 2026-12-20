@@ -16,6 +16,7 @@ import { DisputeRoomPage } from '@/pages/DisputeRoomPage';
 import { LedgerTaxPage } from '@/pages/LedgerTaxPage';
 import { TradeScorePage } from '@/pages/TradeScorePage';
 import { ConsolidatorPage } from '@/pages/ConsolidatorPage';
+import { PartnerCheckoutPage } from '@/pages/PartnerCheckoutPage';
 import { SupplierTrustPage } from '@/pages/SupplierTrustPage';
 import { AdminOpsPage } from '@/pages/AdminOpsPage';
 
@@ -169,15 +170,8 @@ export default function App() {
           }
         />
 
-        {/* Co-Branded Partner Checkout Link (Proving the Partner Owns the Client) */}
-        <Route
-          path="/checkout/partner/:partnerId"
-          element={
-            <AppShell>
-              <CreateOrderPage />
-            </AppShell>
-          }
-        />
+        {/* Co-Branded Hosted Partner Checkout (Standalone Smart Front Door — No Sidebar) */}
+        <Route path="/checkout/partner/:partnerId" element={<PartnerCheckoutPage />} />
 
         {/* Dedicated Zawira Admin Console (orengewinstar254@gmail.com ONLY) */}
         <Route

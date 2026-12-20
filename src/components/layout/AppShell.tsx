@@ -15,7 +15,6 @@ import {
   LogOut,
   RefreshCw,
   Building2,
-  Link2,
 } from 'lucide-react';
 import { REFERENCE_FX } from '@/config/constants';
 import { BrandLogo } from '@/components/layout/BrandLogo';
@@ -86,14 +85,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     badge?: number;
     badgeTone?: string;
   }[] = currentLogistics
-    ? [
-        { to: '/consolidator', label: 'Partner Portal', icon: Container },
-        {
-          to: `/checkout/partner/${encodeURIComponent(currentLogistics.gatekeeperId)}`,
-          label: 'Co-Branded Checkout',
-          icon: Link2,
-        },
-      ]
+    ? [{ to: '/consolidator', label: 'Partner Portal', icon: Container }]
     : [
         { to: '/app/dashboard', label: 'Command Center', icon: LayoutDashboard },
         { to: '/app/fund-wallet', label: 'Add Funds', icon: Wallet },

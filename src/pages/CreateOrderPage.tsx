@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { COMPLIANCE_LIMITS, REFERENCE_FX } from '@/config/constants';
 import { getPartnerById } from '@/config/partnerDirectory';
+import type { LogisticsPartnerProfile } from '@/types/domain';
 import { calculateTradePricing } from '@/engine/unitEconomics';
 import { generateMultiOtcRfq } from '@/services/mockOffchainService';
 import {
@@ -37,14 +38,30 @@ type RecipientFlow = 'NETWORK_CLOSED_LOOP' | 'EXTERNAL_DIRECT' | 'EXTERNAL_ESCRO
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-export const CreateOrderPage: React.FC = () => {
+export interface CreateOrderPageProps {
+  hostedPartner?: LogisticsPartnerProfile;
+  hostedTagId?: string;
+  hostedInitialPrincipalUsd?: number;
+  hostedInitialMode?: TradeMode;
+  hostedInitialCorridor?: CorridorCode;
+}
+
+export const CreateOrderPage: React.FC<CreateOrderPageProps> = ({
+  hostedPartner,
+  hostedTagId,
+  hostedInitialPrincipalUsd,
+  hostedInitialMode,
+  hostedInitialCorridor,
+}) => {
   const navigate = useNavigate();
   const { partnerId: routePartnerId } = useParams<{ partnerId?: string }>();
   const [searchParams] = useSearchParams();
   const preferWalletRail = searchParams.get('rail') === 'ZAWIRA_BALANCE';
-  const activePartner = getPartnerById(routePartnerId ?? searchParams.get('partner'));
-  const queryPartnerTagId = searchParams.get('tag') ?? undefined;
+  const activePartner =
+    hostedPartner ?? getPartnerById(routePartnerId ?? searchParams.get('partner'));
+  const queryPartnerTagId = hostedTagId ?? searchParams.get('tag') ?? undefined;
   const queryReferredCompany = searchParams.get('importer') ?? undefined;
+  const isHostedCheckout = Boolean(hostedPartner);
 
   const authSession = useZawiraStore((s) => s.authSession);
   const businessAccounts = useZawiraStore((s) => s.businessAccounts);
@@ -68,24 +85,26 @@ export const CreateOrderPage: React.FC = () => {
   );
 
   const [flow, setFlow] = useState<RecipientFlow>(
-    activePartner
-      ? 'EXTERNAL_ESCROW'
-      : preferWalletRail
-        ? 'NETWORK_CLOSED_LOOP'
-        : quoteDraft.mode === 'MODE_1_DIRECT'
-          ? 'EXTERNAL_DIRECT'
-          : 'EXTERNAL_ESCROW'
+    hostedInitialMode === 'MODE_1_DIRECT'
+      ? 'EXTERNAL_DIRECT'
+      : activePartner
+        ? 'EXTERNAL_ESCROW'
+        : preferWalletRail
+          ? 'NETWORK_CLOSED_LOOP'
+          : quoteDraft.mode === 'MODE_1_DIRECT'
+            ? 'EXTERNAL_DIRECT'
+            : 'EXTERNAL_ESCROW'
   );
   const [networkMode, setNetworkMode] = useState<TradeMode>('MODE_1_DIRECT');
   const [networkQuery, setNetworkQuery] = useState('');
   const [selectedBizId, setSelectedBizId] = useState<string>(networkDirectory[0]?.id ?? '');
 
-  const [corridor, setCorridor] = useState<CorridorCode>(quoteDraft.corridor);
+  const [corridor, setCorridor] = useState<CorridorCode>(hostedInitialCorridor ?? quoteDraft.corridor);
   const [channel, setChannel] = useState<AcquisitionChannel>(activePartner ? 'EMBEDDED_CONSOLIDATOR' : quoteDraft.channel);
   const [incoterm, setIncoterm] = useState<Incoterm>('FOB_LOADING_PORT');
   const [inspectionHours, setInspectionHours] = useState<number>(48);
   const [rawPrincipal, setRawPrincipal] = useState<string>(
-    (quoteDraft.principalUsd || 50_000).toLocaleString('en-US')
+    (hostedInitialPrincipalUsd || quoteDraft.principalUsd || 50_000).toLocaleString('en-US')
   );
   const [fundingRail, setFundingRail] = useState<FundingRail>(
     preferWalletRail ? 'ZAWIRA_BALANCE' : 'RTGS'
@@ -284,6 +303,8 @@ export const CreateOrderPage: React.FC = () => {
       originationChannel: activePartner ? 'PARTNER_REFERRAL' : 'DIRECT',
       originatingPartnerId: activePartner?.partnerId,
       originatingPartnerName: activePartner?.legalName,
+      verifyingPartnerId: activePartner?.partnerId,
+      verifyingPartnerName: activePartner?.legalName,
       partnerTagId: queryPartnerTagId,
     });
 
@@ -300,7 +321,7 @@ export const CreateOrderPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Co-Branded Partner Checkout Banner (Day-1 Proof of Neutrality) */}
-      {activePartner && (
+      {activePartner && !isHostedCheckout && (
         <div className="rounded-2xl border border-[#0F5132]/25 bg-[#FFFFFF] p-5 shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-2">

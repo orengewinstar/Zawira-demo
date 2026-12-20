@@ -396,7 +396,7 @@ export function createInitialSeedData(nowMs: number): {
     idfUcrRef: 'IDF-KE-2026-0844 / UCR-MBA-0844',
   });
 
-  // 5. Active DAP Mombasa in 48h INSPECTION_WINDOW (Partner-Attributed: Kilindini Maritime Clearing -> 0.25%)
+  // 5. Active DAP Mombasa in 48h INSPECTION_WINDOW (Sub-Case 2B Split: Originated by Baiyun 0.10%, Verified by Kilindini 0.15%)
   const o5 = makeBaseOrder({
     id: 'ord-0845',
     orderRef: 'ZWR-2026-0845',
@@ -407,9 +407,9 @@ export function createInitialSeedData(nowMs: number): {
     incoterm: 'DAP_BUYER_WAREHOUSE',
     channel: 'EMBEDDED_CONSOLIDATOR',
     originationChannel: 'PARTNER_REFERRAL',
-    originatingPartnerId: 'ZWR-LOG-882910',
-    originatingPartnerName: 'Kilindini Maritime Clearing Ltd',
-    partnerTagId: 'TAG-8829-01',
+    originatingPartnerId: 'ZWR-LOG-771204',
+    originatingPartnerName: 'Baiyun Consolidation Hub Ltd',
+    partnerTagId: 'TAG-7712-01',
     partnerCommissionBps: 25,
     partnerCommissionUsd: 125,
     hsCode: '8418.69.00 (Commercial Cold-Room Compressors & Copper Coils)',
@@ -422,6 +422,28 @@ export function createInitialSeedData(nowMs: number): {
     supplierCity: 'Guangzhou, China',
     supplierBankRef: 'Bank of Communications \u2022\u2022\u2022\u2022 5019 (Onshore RMB)',
   });
+  o5.verifyingPartnerId = 'ZWR-LOG-882910';
+  o5.verifyingPartnerName = 'Kilindini Maritime Clearing Ltd';
+  o5.partnerCommissionPayouts = [
+    {
+      partnerId: 'ZWR-LOG-882910',
+      partnerName: 'Kilindini Maritime Clearing Ltd',
+      role: 'ACTIVE_VERIFIER',
+      bps: 15,
+      usd: 75,
+      label: 'Active Verifier Split \u00b7 0.15%',
+    },
+    {
+      partnerId: 'ZWR-LOG-771204',
+      partnerName: 'Baiyun Consolidation Hub Ltd',
+      role: 'ORIGINATION_CREDIT',
+      bps: 10,
+      usd: 50,
+      label: 'Origination Credit Split \u00b7 0.10%',
+    },
+  ];
+  o5.commissionSplitNote =
+    'Capped 0.25% Gatekeeper Pot Split: 0.15% ($75.00) Active Verifier Kilindini + 0.10% ($50.00) Origination Credit Baiyun.';
   o5.lockExpirationMs = nowMs + 25 * day;
   o5.inspectionDeadlineMs = nowMs + 42 * hr;
   o5.attestations.push({

@@ -39,6 +39,10 @@ export interface BusinessAccount {
   uboConfirmed: boolean;
   passkeyBound: boolean;
   corridorRole: BusinessCorridorRole;
+  /** Permanent commission attribution tag (never shipping handcuffs — Cap. 24 compliant). */
+  originatingPartnerId?: string;
+  originatingPartnerName?: string;
+  partnerTagId?: string;
   createdAt: string;
 }
 
@@ -52,6 +56,10 @@ export interface RegisterBusinessInput {
   password: string;
   passkeyBound: boolean;
   contactName?: string;
+  originatingPartnerId?: string;
+  originatingPartnerName?: string;
+  partnerTagId?: string;
+  kybTierOverride?: 1 | 2 | 3;
 }
 
 export interface LogisticsAccount {
@@ -185,6 +193,9 @@ export const SEED_BUSINESS_ACCOUNTS: BusinessAccount[] = [
     uboConfirmed: true,
     passkeyBound: true,
     corridorRole: 'IMPORTER',
+    originatingPartnerId: 'ZWR-LOG-771204',
+    originatingPartnerName: 'Baiyun Consolidation Hub Ltd',
+    partnerTagId: 'TAG-7712-01',
     createdAt: '2026-09-14T08:00:00.000Z',
   },
   {

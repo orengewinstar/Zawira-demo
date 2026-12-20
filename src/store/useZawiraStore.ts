@@ -61,14 +61,14 @@ import {
   type WarRoomTicket,
 } from '@/types/domain';
 import {
-  computePartnerCommission,
+  computePartnerCommissionSplit,
   getPartnerById,
   SEED_PARTNER_KYB_REFERRALS,
 } from '@/config/partnerDirectory';
 import type { JournalEntry } from '@/types/ledger';
 import { validateFinancialAmount } from '@/utils/sanitizeAmount';
 
-const STORAGE_KEY = 'zawira-demo-state-v3';
+const STORAGE_KEY = 'zawira-demo-state-v4';
 const REF_KES_PER_USD = 130.08;
 const DARAJA_SINGLE_TX_CAP_KES = 250_000;
 
@@ -178,6 +178,8 @@ export interface CreateOrderInput {
   originationChannel?: OriginationChannel;
   originatingPartnerId?: string;
   originatingPartnerName?: string;
+  verifyingPartnerId?: string;
+  verifyingPartnerName?: string;
   partnerTagId?: string;
   hsCode?: string;
   cartonCount?: number;
@@ -250,6 +252,10 @@ interface ZawiraStoreState {
     directorContact: string;
   }) => ActionFeedback;
   simulatePartnerKybInstantClear: (referralId: string) => ActionFeedback;
+  completeBusinessKybTier2: (
+    businessId: string,
+    details?: { registrationNumber?: string; taxId?: string }
+  ) => ActionFeedback;
 
   connectWallet: () => Promise<ActionFeedback>;
   switchToSimulatedMode: () => void;
@@ -514,6 +520,30 @@ export const useZawiraStore = create<ZawiraStoreState>()(
         const handle = slugTaken ? `@${baseSlug}${digits.slice(0, 2)}` : `@${baseSlug}`;
 
         const nowIso = new Date(get().getNowMs()).toISOString();
+        const originPartner = getPartnerById(input.originatingPartnerId);
+        const preClearedReferral = get().partnerKybReferrals.find(
+          (r) =>
+            r.status === 'KYB_TIER_2_CLEARED' &&
+            (r.kraPin.toUpperCase() === taxId.toUpperCase() ||
+              r.companyName.toLowerCase() === legalName.toLowerCase())
+        );
+        const resolvedKybTier: 1 | 2 | 3 =
+          preClearedReferral
+            ? 2
+            : input.kybTierOverride ?? (input.uboConfirmed ? 2 : 1);
+        const effectiveOriginPartnerId =
+          preClearedReferral?.partnerId ?? originPartner?.partnerId ?? input.originatingPartnerId;
+        const effectiveOriginPartnerName =
+          preClearedReferral?.partnerName ??
+          originPartner?.legalName ??
+          input.originatingPartnerName;
+        const effectiveTagId =
+          preClearedReferral?.importerTagId ??
+          input.partnerTagId ??
+          (effectiveOriginPartnerId
+            ? `TAG-${effectiveOriginPartnerId.replace(/[^0-9]/g, '').slice(0, 4)}-${digits.slice(-2)}`
+            : undefined);
+
         const newBiz: BusinessAccount = {
           id: `biz-${digits}`,
           zawiraId: `ZWR-${meta.code}-${digits}`,
@@ -528,11 +558,15 @@ export const useZawiraStore = create<ZawiraStoreState>()(
           contactName: input.contactName?.trim() || 'Corporate Treasury Admin',
           viban: `${meta.vibanPrefix}-ZWR-${digits}`,
           bankName: meta.defaultBank,
-          kybTier: 2,
+          kybTier: resolvedKybTier,
           walletBalanceUsd: 0,
-          uboConfirmed: true,
+          uboConfirmed: resolvedKybTier >= 2,
           passkeyBound: input.passkeyBound,
-          corridorRole: input.country === 'Kenya' || input.country === 'Uganda' ? 'IMPORTER' : 'PARTNER',
+          corridorRole:
+            input.country === 'Kenya' || input.country === 'Uganda' ? 'IMPORTER' : 'PARTNER',
+          originatingPartnerId: effectiveOriginPartnerId,
+          originatingPartnerName: effectiveOriginPartnerName,
+          partnerTagId: effectiveTagId,
           createdAt: nowIso,
         };
 
@@ -1023,27 +1057,42 @@ export const useZawiraStore = create<ZawiraStoreState>()(
 
         const reqMC = basePricing.principalUsd > COMPLIANCE_LIMITS.MAKER_CHECKER_THRESHOLD_USD;
         const buyerCompanyName = currentBiz?.legalName ?? s.kybProfile.companyName;
-        const attributedPartner = getPartnerById(input.originatingPartnerId);
-        const effectivePartnerId = attributedPartner?.partnerId ?? input.originatingPartnerId;
-        const effectivePartnerName = attributedPartner?.legalName ?? input.originatingPartnerName;
-        const partnerComm = computePartnerCommission({
+
+        // Non-Circumvention Guardrail: NEVER overwrite an importer's permanent originatingPartnerId
+        const permanentOriginPartnerId =
+          currentBiz?.originatingPartnerId ?? input.originatingPartnerId;
+        const permanentOriginPartner = getPartnerById(permanentOriginPartnerId);
+        const verifyingPartner = getPartnerById(
+          input.verifyingPartnerId ??
+            (input.mode === 'MODE_2_ESCROW' ? input.originatingPartnerId : undefined)
+        );
+        const effectiveOriginPartnerId =
+          permanentOriginPartner?.partnerId ?? permanentOriginPartnerId;
+        const effectiveOriginPartnerName =
+          permanentOriginPartner?.legalName ??
+          currentBiz?.originatingPartnerName ??
+          input.originatingPartnerName;
+
+        const splitResult = computePartnerCommissionSplit({
           principalUsd: basePricing.principalUsd,
           mode: input.mode,
-          originatingPartnerId: effectivePartnerId,
+          originatingPartnerId: effectiveOriginPartnerId,
+          verifyingPartnerId: verifyingPartner?.partnerId,
         });
-        const effectiveChannel =
-          isClosedLoop
-            ? 'DIRECT'
-            : attributedPartner && input.mode === 'MODE_2_ESCROW'
-              ? 'EMBEDDED_CONSOLIDATOR'
-              : input.channel;
+
+        const hasPartnerAttribution = splitResult.payouts.length > 0;
+        const effectiveChannel = isClosedLoop
+          ? 'DIRECT'
+          : hasPartnerAttribution && input.mode === 'MODE_2_ESCROW'
+            ? 'EMBEDDED_CONSOLIDATOR'
+            : input.channel;
         const effectiveRevShareBps =
-          input.mode === 'MODE_2_ESCROW' && partnerComm.bps > 0
-            ? partnerComm.bps
+          input.mode === 'MODE_2_ESCROW' && splitResult.totalBps > 0
+            ? splitResult.totalBps
             : consolidatorRevShareBps;
         const effectiveRevShareUsd =
-          input.mode === 'MODE_2_ESCROW' && partnerComm.usd > 0
-            ? partnerComm.usd
+          input.mode === 'MODE_2_ESCROW' && splitResult.totalUsd > 0
+            ? splitResult.totalUsd
             : consolidatorRevShareUsd;
 
         const newOrder: TradeOrder = {
@@ -1055,18 +1104,26 @@ export const useZawiraStore = create<ZawiraStoreState>()(
           mode: input.mode,
           incoterm: input.incoterm,
           channel: effectiveChannel,
-          originationChannel: effectivePartnerId
-            ? 'PARTNER_REFERRAL'
-            : input.originationChannel ?? 'DIRECT',
-          originatingPartnerId: effectivePartnerId,
-          originatingPartnerName: effectivePartnerName,
+          originationChannel:
+            effectiveOriginPartnerId || verifyingPartner
+              ? 'PARTNER_REFERRAL'
+              : input.originationChannel ?? 'DIRECT',
+          originatingPartnerId: effectiveOriginPartnerId,
+          originatingPartnerName: effectiveOriginPartnerName,
+          verifyingPartnerId: verifyingPartner?.partnerId,
+          verifyingPartnerName: verifyingPartner?.legalName,
           partnerTagId:
+            currentBiz?.partnerTagId ??
             input.partnerTagId ??
-            (effectivePartnerId
-              ? `TAG-${effectivePartnerId.replace(/[^0-9]/g, '').slice(0, 4)}-${String(seq).slice(-2)}`
+            (effectiveOriginPartnerId
+              ? `TAG-${effectiveOriginPartnerId.replace(/[^0-9]/g, '').slice(0, 4)}-${String(seq).slice(-2)}`
               : undefined),
-          partnerCommissionBps: partnerComm.bps > 0 ? partnerComm.bps : effectiveRevShareBps,
-          partnerCommissionUsd: partnerComm.usd > 0 ? partnerComm.usd : effectiveRevShareUsd,
+          partnerCommissionBps:
+            splitResult.totalBps > 0 ? splitResult.totalBps : effectiveRevShareBps,
+          partnerCommissionUsd:
+            splitResult.totalUsd > 0 ? splitResult.totalUsd : effectiveRevShareUsd,
+          partnerCommissionPayouts: splitResult.payouts,
+          commissionSplitNote: splitResult.splitNote,
           hsCode: input.hsCode,
           cartonCount: input.cartonCount,
           idfUcrRef: `IDF-KE-2026-${String(seq).slice(-4)} / UCR-MBA-${String(seq).slice(-4)}`,
@@ -2218,6 +2275,42 @@ export const useZawiraStore = create<ZawiraStoreState>()(
         return {
           ok: true,
           message: `${target.companyName} cleared KYB Tier 2 (${durationLabel}).`,
+        };
+      },
+
+      completeBusinessKybTier2: (businessId, details) => {
+        const biz = get().businessAccounts.find((b) => b.id === businessId);
+        if (!biz) {
+          return { ok: false, message: 'Corporate account not found.' };
+        }
+        const nowIso = new Date(get().getNowMs()).toISOString();
+        const updatedBiz: BusinessAccount = {
+          ...biz,
+          registrationNumber: details?.registrationNumber?.trim() || biz.registrationNumber,
+          taxId: details?.taxId?.trim().toUpperCase() || biz.taxId,
+          kybTier: 2,
+          uboConfirmed: true,
+        };
+        set((st) => ({
+          businessAccounts: st.businessAccounts.map((b) =>
+            b.id === businessId ? updatedBiz : b
+          ),
+          kybProfile: toCorporateKybProfile(updatedBiz, st.kybProfile),
+          notifications: [
+            {
+              id: `notif-kyb-t2-${Date.now()}`,
+              title: 'KYB Tier 2 Cleared \u2014 1st-Name Bank Trust Unlocked',
+              message: `${updatedBiz.legalName} passed CR12, KRA PIN, SmileID UBO & TRM AML verification. Dedicated vIBAN ${updatedBiz.viban} (${updatedBiz.bankName}) active.`,
+              severity: 'success',
+              timestamp: nowIso,
+            },
+            ...st.notifications,
+          ],
+          lastBannerMessage: `KYB Tier 2 Cleared for ${updatedBiz.legalName} \u2014 1st-Name Trust vIBAN ${updatedBiz.viban} unlocked.`,
+        }));
+        return {
+          ok: true,
+          message: `KYB Tier 2 Cleared! Dedicated 1st-name bank trust vIBAN ${updatedBiz.viban} unlocked.`,
         };
       },
 

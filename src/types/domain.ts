@@ -21,6 +21,21 @@ export type PartnerRoleType = 'CONSOLIDATOR' | 'CLEARING_AGENT';
 
 export type PartnerKybStageStatus = 'CLEARED' | 'IN_PROGRESS' | 'PENDING';
 
+export type PartnerCommissionPayoutRole =
+  | 'ORIGINATOR_AND_VERIFIER'
+  | 'ORIGINATOR_TAIL'
+  | 'ACTIVE_VERIFIER'
+  | 'ORIGINATION_CREDIT';
+
+export interface PartnerCommissionPayout {
+  partnerId: string;
+  partnerName: string;
+  role: PartnerCommissionPayoutRole;
+  bps: number;
+  usd: number;
+  label: string;
+}
+
 export type CorridorCode = 'KE_CN' | 'KE_AE';
 
 export type PayoutCurrency = 'RMB' | 'AED';
@@ -277,8 +292,12 @@ export interface TradeOrder {
   originatingPartnerId?: string;
   originatingPartnerName?: string;
   partnerTagId?: string;
+  verifyingPartnerId?: string;
+  verifyingPartnerName?: string;
   partnerCommissionBps?: number;
   partnerCommissionUsd?: number;
+  partnerCommissionPayouts?: PartnerCommissionPayout[];
+  commissionSplitNote?: string;
   hsCode?: string;
   cartonCount?: number;
   idfUcrRef?: string;

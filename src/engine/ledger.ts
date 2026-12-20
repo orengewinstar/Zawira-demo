@@ -302,23 +302,34 @@ export function createMode1DirectSettlementJournal(
     makeLine('2070', 0, directCosts, 'Accrued rail & compliance payables')
   );
 
-  const partnerTailUsd =
-    order.partnerCommissionUsd && order.partnerCommissionUsd > 0
-      ? round2(order.partnerCommissionUsd)
-      : 0;
-  if (partnerTailUsd > 0) {
-    const tailBps = order.partnerCommissionBps ?? 5;
-    const partnerPayee =
-      order.originatingPartnerName ?? order.originatingPartnerId ?? order.consolidatorName;
-    lines.push(
-      makeLine(
-        '5040',
-        partnerTailUsd,
-        0,
-        `Partner Mode 1 repeat lifetime tail (${(tailBps / 100).toFixed(2)}%)`
-      ),
-      makeLine('2060', 0, partnerTailUsd, `Payable T+1 PesaLink/RTGS to ${partnerPayee}`)
-    );
+  if (order.partnerCommissionPayouts && order.partnerCommissionPayouts.length > 0) {
+    for (const p of order.partnerCommissionPayouts) {
+      if (p.usd > 0) {
+        lines.push(
+          makeLine('5040', p.usd, 0, `${p.label} (${p.partnerId})`),
+          makeLine('2060', 0, p.usd, `Payable T+1 PesaLink/RTGS to ${p.partnerName}`)
+        );
+      }
+    }
+  } else {
+    const partnerTailUsd =
+      order.partnerCommissionUsd && order.partnerCommissionUsd > 0
+        ? round2(order.partnerCommissionUsd)
+        : 0;
+    if (partnerTailUsd > 0) {
+      const tailBps = order.partnerCommissionBps ?? 5;
+      const partnerPayee =
+        order.originatingPartnerName ?? order.originatingPartnerId ?? order.consolidatorName;
+      lines.push(
+        makeLine(
+          '5040',
+          partnerTailUsd,
+          0,
+          `Partner Mode 1 repeat lifetime tail (${(tailBps / 100).toFixed(2)}%)`
+        ),
+        makeLine('2060', 0, partnerTailUsd, `Payable T+1 PesaLink/RTGS to ${partnerPayee}`)
+      );
+    }
   }
 
   return buildJournalEntry({
@@ -386,7 +397,16 @@ export function createEscrowReleaseJournal(
       : order.consolidatorRevShareBps;
   const partnerPayee = order.originatingPartnerName ?? order.consolidatorName;
 
-  if (partnerCommissionUsd > 0) {
+  if (order.partnerCommissionPayouts && order.partnerCommissionPayouts.length > 0) {
+    for (const p of order.partnerCommissionPayouts) {
+      if (p.usd > 0) {
+        lines.push(
+          makeLine('5040', p.usd, 0, `${p.label} (${p.partnerId})`),
+          makeLine('2060', 0, p.usd, `Payable T+1 PesaLink/RTGS to ${p.partnerName}`)
+        );
+      }
+    }
+  } else if (partnerCommissionUsd > 0) {
     lines.push(
       makeLine(
         '5040',
