@@ -337,7 +337,7 @@ export const DemoControlsDock: React.FC = () => {
       : walletAddress;
 
   return (
-    <div className="fixed bottom-3 left-3 z-50">
+    <div className="fixed bottom-3 right-3 z-50 flex flex-col items-end">
       {open && (
         <div className="mb-2 w-[364px] max-w-[calc(100vw-1.5rem)] bg-white border border-[#E7E5DF] rounded-2xl shadow-2xl overflow-hidden flex flex-col">
           {/* Top Warning Banner */}
@@ -772,7 +772,7 @@ export const DemoControlsDock: React.FC = () => {
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="w-[244px] h-10 px-3.5 rounded-full bg-white/95 backdrop-blur-sm hover:bg-[#F7F5F0] border border-[#D6D3CB] shadow-[0_2px_10px_rgba(24,24,27,0.08)] flex items-center justify-between text-xs transition-colors"
+        className="h-9 px-3 gap-3 rounded-lg bg-[#FFFFFF]/95 backdrop-blur-sm hover:bg-[#F7F5F0] border border-[#D8D2C6] shadow-sm flex items-center justify-between text-xs transition-colors"
       >
         <span className="inline-flex items-center gap-2 font-semibold text-[#18181B] truncate">
           <Sliders className="h-3.5 w-3.5 text-[#0F5132] shrink-0" />

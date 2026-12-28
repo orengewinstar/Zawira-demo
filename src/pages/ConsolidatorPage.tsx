@@ -405,15 +405,15 @@ export const ConsolidatorPage: React.FC = () => {
   // =========================================================================
   if (!isPartnerAuthorized) {
     return (
-      <div className="mx-auto max-w-3xl py-6 space-y-6">
-        <div className="rounded-2xl border border-[#E5E1D8] bg-[#FFFFFF] p-7 shadow-sm space-y-6">
+      <div className="mx-auto max-w-3xl py-4 space-y-6">
+        <div className="rounded-2xl border border-[#E5E1D8] bg-[#FFFFFF] p-6 shadow-sm space-y-6">
           <div className="flex items-start gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#0F5132]/10 text-[#0F5132]">
-              <Lock className="h-6 w-6" />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#0F5132]/10 text-[#0F5132]">
+              <Lock className="h-5 w-5" />
             </div>
             <div className="space-y-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#0F5132]/25 bg-[#0F5132]/10 px-3 py-0.5 text-[11px] font-semibold text-[#0F5132]">
-                <ShieldCheck className="h-3.5 w-3.5" />
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-[#0F5132]/10 px-2.5 py-1 text-xs font-medium text-[#0F5132]">
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
                 Strict Multi-Tenant Isolation &middot; Kenya Data Protection Act Compliant
               </span>
               <h1 className="font-heading text-xl font-bold tracking-tight text-[#18181B]">
@@ -444,27 +444,27 @@ export const ConsolidatorPage: React.FC = () => {
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64615B]">
               Switch to a Registered Tier B Partner Session (Demo 1-Click Access)
             </p>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {logisticsAccounts.slice(0, 2).map((acct) => (
                 <div
                   key={acct.id}
-                  className="flex flex-col justify-between gap-3 rounded-xl border border-[#E5E1D8] bg-[#F7F5F0] p-4"
+                  className="flex flex-col justify-between gap-4 rounded-lg bg-[#F7F5F0] p-4"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-md bg-[#FFFFFF] border border-[#E2DDD4] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#0F5132]">
+                      <span className="rounded-md bg-[#FFFFFF] px-2 py-0.5 font-mono text-[11px] font-medium text-[#0F5132]">
                         {acct.gatekeeperId}
                       </span>
-                      <span className="text-[10px] font-semibold text-[#64615B]">
+                      <span className="text-[11px] font-medium text-[#52525B]">
                         {acct.roleKind === 'CONSOLIDATOR'
                           ? 'Origin Consolidator'
                           : 'Mombasa Clearing Agent'}
                       </span>
                     </div>
-                    <p className="mt-2 font-heading text-sm font-bold text-[#18181B]">
+                    <p className="mt-2 font-heading text-sm font-semibold text-[#18181B]">
                       {acct.companyName}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-[#52525B]">{acct.hub}</p>
+                    <p className="mt-1 text-xs text-[#52525B]">{acct.hub}</p>
                   </div>
                   <button
                     type="button"
@@ -472,7 +472,7 @@ export const ConsolidatorPage: React.FC = () => {
                       quickLoginLogistics(acct.id);
                       setSelectedPartnerId(acct.gatekeeperId);
                     }}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#0F5132] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#0B3D25]"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0F5132] px-3 py-2 text-xs font-medium text-white transition hover:bg-[#0B3D25]"
                   >
                     <Container className="h-3.5 w-3.5" />
                     Sign In to Partner Portal
@@ -487,30 +487,30 @@ export const ConsolidatorPage: React.FC = () => {
             {activeImporterBiz ? (
               <Link
                 to="/app/dashboard"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#D8D2C6] bg-[#FFFFFF] px-4 py-2 text-xs font-semibold text-[#18181B] transition hover:bg-[#EFECE6]"
+                className="inline-flex items-center gap-2 rounded-lg border border-[#D8D2C6] bg-[#FFFFFF] px-4 py-2 text-xs font-medium text-[#18181B] transition hover:bg-[#EFECE6]"
               >
-                <ArrowLeft className="h-3.5 w-3.5" />
+                <ArrowLeft className="h-4 w-4" />
                 Return to Importer Command Center
               </Link>
             ) : (
               <Link
                 to="/"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#D8D2C6] bg-[#FFFFFF] px-4 py-2 text-xs font-semibold text-[#18181B] transition hover:bg-[#EFECE6]"
+                className="inline-flex items-center gap-2 rounded-lg border border-[#D8D2C6] bg-[#FFFFFF] px-4 py-2 text-xs font-medium text-[#18181B] transition hover:bg-[#EFECE6]"
               >
-                <ArrowLeft className="h-3.5 w-3.5" />
+                <ArrowLeft className="h-4 w-4" />
                 Back to Website
               </Link>
             )}
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Link
                 to="/login?redirect=/consolidator"
-                className="rounded-xl border border-[#E5E1D8] bg-[#F7F5F0] px-3.5 py-2 text-xs font-semibold text-[#18181B] hover:bg-[#EFECE6]"
+                className="rounded-lg border border-[#D8D2C6] bg-[#F7F5F0] px-3 py-2 text-xs font-medium text-[#18181B] hover:bg-[#EFECE6]"
               >
                 Partner Sign-In Page
               </Link>
               <Link
                 to="/signup?type=logistics"
-                className="rounded-xl bg-[#18181B] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#27272A]"
+                className="rounded-lg bg-[#18181B] px-3 py-2 text-xs font-medium text-white hover:bg-[#27272A]"
               >
                 Register New Logistics Partner
               </Link>
@@ -531,153 +531,147 @@ export const ConsolidatorPage: React.FC = () => {
         </div>
       )}
 
-      {/* Top Header + Feature 1: Co-Branded Partner Checkout Link Bar */}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12 xl:items-stretch">
-        <div className="xl:col-span-6 flex flex-col justify-between space-y-3">
+      {/* Top Header + Feature 1: Co-Branded Partner Checkout Link Card (xl:items-start removes hollow void) */}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12 xl:items-start">
+        <div className="xl:col-span-7 space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium uppercase tracking-wider text-[#0F5132]">
+              Surface 2 &middot; Tier B Partner Portal
+            </span>
+            <span className="rounded-md bg-[#0F5132]/10 px-2 py-0.5 text-[11px] font-medium text-[#0F5132]">
+              Client Float Yield: $0.00 (Phase 1 Ring-Fenced)
+            </span>
+          </div>
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#0F5132]">
-                Surface 2 &middot; Tier B Partner Trust &amp; Verification Portal
-              </p>
-              <span className="rounded-full border border-[#0F5132]/20 bg-[#0F5132]/10 px-2.5 py-0.5 text-[10px] font-semibold text-[#0F5132]">
-                Client Float Yield: $0.00 (Phase 1 Ring-Fenced)
-              </span>
-            </div>
-            <h1 className="mt-1 font-heading text-2xl font-bold tracking-tight text-[#18181B]">
+            <h1 className="font-heading text-2xl font-bold tracking-tight text-[#18181B]">
               Consolidator &amp; Clearing-Agent Portal
             </h1>
-            <p className="mt-1 text-xs text-[#64615B]">
+            <p className="mt-1 text-xs text-[#52525B]">
               Neutral settlement infrastructure &middot; Permanent partner attribution across Mode 2
               escrows (0.25%) &amp; Mode 1 repeat wires (0.05%) &middot; 100% Raw PDF Ban enforced.
             </p>
           </div>
 
-          {/* Active Partner Switcher */}
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64615B]">
-              Active Tier B Partner:
-            </span>
-            <div className="inline-flex flex-wrap gap-1.5 rounded-xl border border-[#E5E1D8] bg-[#EFECE6] p-1">
-              {TIER_B_PARTNERS.map((partner) => {
-                const isActive = partner.partnerId === activePartner.partnerId;
-                return (
-                  <button
-                    key={partner.partnerId}
-                    type="button"
-                    onClick={() => handlePartnerSelect(partner.partnerId)}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
-                      isActive
-                        ? 'bg-[#FFFFFF] text-[#18181B] shadow-sm'
-                        : 'text-[#64615B] hover:text-[#18181B]'
-                    }`}
-                  >
-                    {partner.shortName}{' '}
-                    <span className="font-mono text-[10px] text-[#0F5132]">
-                      &middot; {partner.partnerId}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+          {/* Active Partner Switcher (flat segmented tray — no double border) */}
+          <div className="inline-flex flex-wrap gap-1 rounded-lg bg-[#EFECE6] p-1">
+            {TIER_B_PARTNERS.map((partner) => {
+              const isActive = partner.partnerId === activePartner.partnerId;
+              return (
+                <button
+                  key={partner.partnerId}
+                  type="button"
+                  onClick={() => handlePartnerSelect(partner.partnerId)}
+                  className={`rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
+                    isActive
+                      ? 'bg-[#FFFFFF] text-[#18181B] shadow-sm'
+                      : 'text-[#52525B] hover:text-[#18181B]'
+                  }`}
+                >
+                  {partner.shortName}{' '}
+                  <span className="font-mono text-[11px] text-[#0F5132]">
+                    &middot; {partner.partnerId}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        {/* Feature 1: Co-Branded Checkout Link Card */}
-        <div className="xl:col-span-6 rounded-2xl border border-[#E5E1D8] bg-[#FFFFFF] p-4 shadow-sm flex flex-col justify-between gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0F5132]/10 text-[#0F5132]">
-                <Link2 className="h-4 w-4" />
-              </div>
-              <div>
-                <p className="font-heading text-xs font-bold text-[#18181B]">
+        {/* Feature 1: Compact Co-Branded Checkout Link Card (Zero Hollow Space) */}
+        <div className="xl:col-span-5 rounded-2xl border border-[#E5E1D8] bg-[#FFFFFF] p-4 space-y-3">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Link2 className="h-4 w-4 text-[#0F5132] shrink-0" />
+              <div className="min-w-0">
+                <p className="font-heading text-sm font-semibold text-[#18181B]">
                   Co-Branded Checkout Link
                 </p>
-                <p className="text-[11px] text-[#64615B]">
-                  {activePartner.legalName} &middot;{' '}
-                  <span className="font-mono text-[#0F5132]">{activePartner.partnerId}</span>
+                <p className="text-xs text-[#52525B] truncate">
+                  Share via WhatsApp so importers verify your brand before funding.
                 </p>
               </div>
             </div>
-            <span className="rounded-full border border-[#0F5132]/25 bg-[#0F5132]/10 px-2.5 py-0.5 text-[10px] font-semibold text-[#0F5132]">
+            <span className="rounded-md bg-[#0F5132]/10 px-2 py-0.5 text-[11px] font-medium text-[#0F5132] shrink-0">
               Partner Owns Client
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#E5E1D8] bg-[#F7F5F0] px-3 py-2">
-            <code className="flex-1 truncate font-mono text-[11px] font-medium text-[#18181B]">
+          <div className="flex flex-wrap items-center gap-2 rounded-lg bg-[#F7F5F0] px-3 py-2">
+            <code className="flex-1 min-w-[140px] truncate font-mono text-xs text-[#18181B]">
               {checkoutPath}
             </code>
-            <button
-              type="button"
-              onClick={() =>
-                handleCopyText(
-                  checkoutDisplayUrl,
-                  `Copied co-branded link for ${activePartner.partnerId}`
-                )
-              }
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8D2C6] bg-[#FFFFFF] px-2.5 py-1.5 text-[11px] font-semibold text-[#18181B] transition hover:bg-[#EFECE6]"
-            >
-              <Copy className="h-3.5 w-3.5 text-[#0F5132]" />
-              Copy Link
-            </button>
-            <Link
-              to={checkoutPath}
-              className="inline-flex items-center gap-1 rounded-lg bg-[#0F5132] px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#0B3D25]"
-            >
-              Preview Importer View
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </Link>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() =>
+                  handleCopyText(
+                    checkoutDisplayUrl,
+                    `Copied co-branded link for ${activePartner.partnerId}`
+                  )
+                }
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8D2C6] bg-[#FFFFFF] px-2.5 py-1.5 text-xs font-medium text-[#18181B] transition hover:bg-[#EFECE6]"
+              >
+                <Copy className="h-3.5 w-3.5 text-[#0F5132]" />
+                Copy
+              </button>
+              <Link
+                to={checkoutPath}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F5132] px-3 py-1.5 text-xs font-medium text-white transition hover:bg-[#0B3D25]"
+              >
+                Preview Importer View
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Primary Workspace Tabs */}
+      {/* Primary Workspace Tabs (flat linen track + rounded-md active tab) */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E1D8] pb-3">
-        <div className="inline-flex flex-wrap gap-1.5 rounded-xl border border-[#E5E1D8] bg-[#EFECE6] p-1">
+        <div className="inline-flex flex-wrap gap-1 rounded-lg bg-[#EFECE6] p-1">
           <button
             type="button"
             onClick={() => setPortalSection('SHIPMENTS')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold transition-all ${
+            className={`inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
               portalSection === 'SHIPMENTS'
                 ? 'bg-[#FFFFFF] text-[#18181B] shadow-sm'
-                : 'text-[#64615B] hover:text-[#18181B]'
+                : 'text-[#52525B] hover:text-[#18181B]'
             }`}
           >
-            <Container className="h-3.5 w-3.5 text-[#0F5132]" />
+            <Container className="h-4 w-4 text-[#0F5132]" />
             Shipment Verification ({mode2Orders.length})
           </button>
           <button
             type="button"
             onClick={() => setPortalSection('ATTRIBUTION')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold transition-all ${
+            className={`inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
               portalSection === 'ATTRIBUTION'
                 ? 'bg-[#FFFFFF] text-[#18181B] shadow-sm'
-                : 'text-[#64615B] hover:text-[#18181B]'
+                : 'text-[#52525B] hover:text-[#18181B]'
             }`}
           >
-            <Scale className="h-3.5 w-3.5 text-[#0F5132]" />
+            <Scale className="h-4 w-4 text-[#0F5132]" />
             Attribution &amp; Commission Ledger ({attributionRows.length})
           </button>
           <button
             type="button"
             onClick={() => setPortalSection('FAST_TRACK_KYB')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold transition-all ${
+            className={`inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
               portalSection === 'FAST_TRACK_KYB'
                 ? 'bg-[#FFFFFF] text-[#18181B] shadow-sm'
-                : 'text-[#64615B] hover:text-[#18181B]'
+                : 'text-[#52525B] hover:text-[#18181B]'
             }`}
           >
-            <UserPlus className="h-3.5 w-3.5 text-[#0F5132]" />
+            <UserPlus className="h-4 w-4 text-[#0F5132]" />
             Fast-Track Importer KYB (&lt;24h SLA)
           </button>
         </div>
 
-        {/* Trial Balance Integrity Pill */}
-        <div className="inline-flex items-center gap-2 rounded-full border border-[#0F5132]/20 bg-[#FFFFFF] px-3 py-1.5 text-[11px] font-semibold text-[#18181B]">
-          <CheckCircle2 className="h-3.5 w-3.5 text-[#0F5132]" />
+        {/* Trial Balance Integrity Tag (rounded-md, not competing pill) */}
+        <div className="inline-flex items-center gap-2 rounded-md bg-[#FFFFFF] border border-[#E5E1D8] px-3 py-1.5 text-xs font-medium text-[#52525B]">
+          <CheckCircle2 className="h-4 w-4 text-[#0F5132]" />
           <span>Ledger Variance:</span>
-          <span className="font-mono-num text-[#0F5132]">
+          <span className="font-mono-num font-semibold text-[#0F5132]">
             {formatUsd(ledgerSummary.varianceUsd)}
           </span>
         </div>
@@ -690,20 +684,18 @@ export const ConsolidatorPage: React.FC = () => {
         <div className="space-y-5">
           {/* Tier B Gatekeeper Verification Status Banner */}
           {currentGatekeeper && (
-            <div className="rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+            <div className="rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-start gap-3">
-                <div className="h-9 w-9 rounded-xl bg-white border border-[#A7F3D0] flex items-center justify-center text-[#0F5132] shrink-0">
-                  <ShieldCheck className="h-5 w-5" />
-                </div>
+                <ShieldCheck className="h-5 w-5 text-[#0F5132] shrink-0 mt-0.5" />
                 <div className="text-xs">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-bold text-[#18181B]">
+                    <span className="font-semibold text-[#18181B]">
                       {currentGatekeeper.companyName}
                     </span>
-                    <span className="font-mono rounded-full bg-white border border-[#A7F3D0] px-2 py-0.5 text-[10px] font-semibold text-[#0F5132]">
+                    <span className="font-mono rounded-md bg-[#FFFFFF] px-2 py-0.5 text-[11px] font-medium text-[#0F5132]">
                       {currentGatekeeper.gatekeeperId}
                     </span>
-                    <span className="rounded-full bg-[#0F5132] text-white px-2 py-0.5 text-[10px] font-semibold">
+                    <span className="rounded-md bg-[#0F5132] text-white px-2 py-0.5 text-[11px] font-medium">
                       {isConsolidator
                         ? 'Authorized Origin Consolidator'
                         : 'Authorized Mombasa Clearing Agent'}
@@ -828,8 +820,8 @@ export const ConsolidatorPage: React.FC = () => {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1 rounded-full border border-[#E5E1D8] bg-[#F7F5F0] px-2.5 py-1 font-mono text-[11px] text-[#18181B]">
-                        <MapPin className="h-3 w-3 text-[#0F5132]" />
+                      <span className="inline-flex items-center gap-1.5 rounded-md bg-[#F7F5F0] px-2.5 py-1 font-mono text-[11px] text-[#18181B]">
+                        <MapPin className="h-3.5 w-3.5 text-[#0F5132]" />
                         {activeTab === 'CONSOLIDATOR'
                           ? 'Guangzhou / Yiwu Origin'
                           : 'Mombasa Port / ICD'}
@@ -837,7 +829,7 @@ export const ConsolidatorPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setCustomsPackOrder(selected)}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#0F5132] bg-[#0F5132] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#0B3D25]"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F5132] px-3 py-1.5 text-xs font-medium text-white transition hover:bg-[#0B3D25]"
                       >
                         <FileText className="h-3.5 w-3.5" />
                         KRA iCMS / IDF Pack
@@ -1189,7 +1181,7 @@ export const ConsolidatorPage: React.FC = () => {
                         </td>
                         <td className="px-4 py-3.5">
                           <span
-                            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                            className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium ${
                               isSplitPot
                                 ? 'border-[#0F5132]/30 bg-[#ECFDF5] text-[#0F5132]'
                                 : isMode2
@@ -1218,7 +1210,7 @@ export const ConsolidatorPage: React.FC = () => {
                         </td>
                         <td className="px-4 py-3.5">
                           <span
-                            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${st.className}`}
+                            className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium ${st.className}`}
                           >
                             {st.label}
                           </span>

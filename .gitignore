@@ -8,3 +8,4 @@ dist-ssr
 .circle/
 *.log
 .DS_Store
+audit-screenshots/

@@ -217,35 +217,36 @@ export const LandingPage: React.FC = () => {
   };
 
   return (
-    <div className="relative min-h-screen text-[#18181B]">
+    <div className="relative min-h-screen overflow-x-hidden text-[#18181B]">
       {/* Full-Page Scroll-Reactive Maritime & Meridian Backdrop (z-0) */}
       <CorridorParallaxBackdrop />
 
       {/* Foreground Content Layer (z-10 above backdrop) */}
       <div className="relative z-10">
-        {/* 1. Clean Sticky Institutional Header */}
-        <header className="sticky top-0 z-40 border-b border-[#E5E1D8]/90 bg-[#F7F5F0]/88 backdrop-blur-md">
-          <div className="max-w-7xl mx-auto px-6 h-15 py-2.5 flex items-center justify-between gap-6">
-            <BrandLogo />
+        {/* 1. Clean Sticky Institutional Header (0px overflow on 390px, 768px, 1440px) */}
+        <header className="sticky top-0 z-40 border-b border-[#E5E1D8]/90 bg-[#F7F5F0]/90 backdrop-blur-md">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+            <div className="shrink-0">
+              <BrandLogo />
+            </div>
 
-            <nav className="hidden md:flex items-center gap-8 text-[13.5px] font-medium text-[#57534E]">
-              <a href="#solutions" className="hover:text-[#18181B] transition-colors">
+            <nav className="hidden lg:flex items-center gap-8 text-[13px] font-medium text-[#52525B]">
+              <a href="#solutions" className="hover:text-[#18181B] transition-colors whitespace-nowrap">
                 Solutions
               </a>
-              <a href="#corridors" className="hover:text-[#18181B] transition-colors">
+              <a href="#corridors" className="hover:text-[#18181B] transition-colors whitespace-nowrap">
                 Corridors
               </a>
-              <a href="#compliance" className="hover:text-[#18181B] transition-colors">
+              <a href="#compliance" className="hover:text-[#18181B] transition-colors whitespace-nowrap">
                 Safeguarding
               </a>
             </nav>
 
-            {/* 3 Balanced Orbital/Tazapay Pill Controls */}
-            <div className="flex items-center gap-2.5 sm:gap-3">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
               {!authSession && (
                 <Link
                   to="/login"
-                  className="px-3 py-1.5 text-[13.5px] font-medium text-[#44403C] hover:text-[#18181B] transition-colors"
+                  className="px-2.5 sm:px-3 py-1.5 text-[13px] font-medium text-[#44403C] hover:text-[#18181B] transition-colors whitespace-nowrap"
                 >
                   Sign In
                 </Link>
@@ -254,7 +255,7 @@ export const LandingPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCallModalOpen(true)}
-                className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[#D6D3CB] bg-white/95 hover:bg-white text-[13px] font-medium text-[#18181B] transition-colors"
+                className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[#D8D2C6] bg-[#FFFFFF] hover:bg-[#EFECE6] text-[13px] font-medium text-[#18181B] transition-colors whitespace-nowrap"
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-[#0F5132]" />
                 <span>Request a Call</span>
@@ -262,10 +263,10 @@ export const LandingPage: React.FC = () => {
 
               <Link
                 to={primaryPortalRoute}
-                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#18181B] hover:bg-[#27272A] text-white text-[13px] font-medium transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-lg bg-[#18181B] hover:bg-[#27272A] text-white text-[13px] font-medium transition-colors whitespace-nowrap"
               >
                 <span>{primaryPortalLabel}</span>
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ArrowRight className="h-3.5 w-3.5 shrink-0" />
               </Link>
             </div>
           </div>

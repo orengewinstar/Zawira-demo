@@ -126,25 +126,25 @@ export const DashboardPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <Link
             to="/app/fund-wallet"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-white hover:bg-[#EFECE6] text-[#18181B] border border-[#D6D3CB] transition-colors"
+            className="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium bg-[#FFFFFF] hover:bg-[#EFECE6] text-[#18181B] border border-[#D8D2C6] transition-colors whitespace-nowrap"
           >
-            <Wallet className="h-3.5 w-3.5" />
+            <Wallet className="h-4 w-4 text-[#52525B]" />
             + Add Funds
           </Link>
           <button
             type="button"
             onClick={() => setCashOutOpen(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-white hover:bg-[#EFECE6] text-[#18181B] border border-[#D6D3CB] transition-colors"
+            className="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium bg-[#FFFFFF] hover:bg-[#EFECE6] text-[#18181B] border border-[#D8D2C6] transition-colors whitespace-nowrap"
           >
-            <Landmark className="h-3.5 w-3.5 text-[#0F5132]" />
+            <Landmark className="h-4 w-4 text-[#0F5132]" />
             Withdraw / Cash Out
           </button>
           <Link
             to="/app/orders/new"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium bg-[#18181B] hover:bg-[#27272A] text-white transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium bg-[#18181B] hover:bg-[#27272A] text-white transition-colors whitespace-nowrap"
           >
             <PlusCircle className="h-4 w-4" />
             Send / New Order
@@ -172,14 +172,14 @@ export const DashboardPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setCashOutOpen(true)}
-              className="px-3.5 py-1.5 rounded-full bg-white border border-[#FDE68A] text-[#18181B] font-semibold hover:bg-[#FAF9F6]"
+              className="px-3 py-1.5 rounded-lg bg-[#FFFFFF] border border-[#FDE68A] text-[#18181B] font-medium hover:bg-[#FAF9F6]"
             >
               Withdraw Now
             </button>
             <button
               type="button"
               onClick={() => executeDay14AutoSweep()}
-              className="px-3.5 py-1.5 rounded-full bg-[#18181B] text-white font-semibold hover:bg-[#27272A]"
+              className="px-3 py-1.5 rounded-lg bg-[#18181B] text-white font-medium hover:bg-[#27272A]"
             >
               Run Day 14 Auto-Sweep
             </button>
@@ -217,15 +217,15 @@ export const DashboardPage: React.FC = () => {
       )}
 
       {/* Strictly 3 Airy KPI Cards (Uncluttered Deep Warm Charcoal Figures) */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <div className="zawira-card p-6 space-y-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6">
+        <div className="zawira-card p-6 space-y-2 min-w-0">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-medium text-[#57534E]">Available Zawira Wallet Balance</p>
-            <span className="text-[10px] font-semibold text-[#0F5132] bg-[#ECFDF5] border border-[#A7F3D0] rounded-full px-2 py-0.5">
+            <p className="text-xs font-medium text-[#52525B]">Available Balance</p>
+            <span className="text-[11px] font-semibold text-[#0F5132] bg-[#ECFDF5] border border-[#A7F3D0] rounded-md px-2 py-0.5 whitespace-nowrap">
               1:1 USD
             </span>
           </div>
-          <p className="font-sans tabular-nums text-3xl font-bold tracking-tight text-[#18181B]">
+          <p className="font-sans tabular-nums text-2xl xl:text-3xl font-bold tracking-tight text-[#18181B]">
             {formatUsd(currentBusiness.walletBalanceUsd)}
           </p>
           <div className="flex items-center justify-between gap-2 pt-0.5">
@@ -259,7 +259,7 @@ export const DashboardPage: React.FC = () => {
 
         <div className="zawira-card p-6 space-y-2">
           <p className="text-xs font-medium text-[#57534E]">Active Escrow Principal Locked</p>
-          <p className="font-sans tabular-nums text-3xl font-bold tracking-tight text-[#18181B]">
+          <p className="font-sans tabular-nums text-2xl xl:text-3xl font-bold tracking-tight text-[#18181B]">
             {formatUsd(lockedPrincipalUsd)}
           </p>
           <p className="font-sans tabular-nums text-xs text-[#57534E]">
@@ -270,7 +270,7 @@ export const DashboardPage: React.FC = () => {
 
         <div className="zawira-card p-6 space-y-2">
           <p className="text-xs font-medium text-[#57534E]">Pending Maker-Checker Approvals</p>
-          <p className="font-sans tabular-nums text-3xl font-bold tracking-tight text-[#18181B]">
+          <p className="font-sans tabular-nums text-2xl xl:text-3xl font-bold tracking-tight text-[#18181B]">
             {pendingApprovals.length}
           </p>
           <Link

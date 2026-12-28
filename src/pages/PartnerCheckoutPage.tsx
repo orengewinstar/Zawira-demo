@@ -254,19 +254,19 @@ export const PartnerCheckoutPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
-            <span className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-[#E5E1D8] bg-[#F7F5F0] px-3 py-1 text-[11px] font-medium text-[#52525B] tabular-nums">
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="hidden md:inline-flex items-center gap-1.5 rounded-md bg-[#F7F5F0] px-2.5 py-1 text-xs font-medium text-[#52525B] tabular-nums">
               <span className="h-1.5 w-1.5 rounded-full bg-[#0F5132]" />
               USD/KES <strong className="text-[#18181B]">{REFERENCE_FX.KES_PER_USD}</strong>
             </span>
-            <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-[#0F5132]/20 bg-[#0F5132]/10 px-3 py-1 text-[11px] font-semibold text-[#0F5132]">
+            <span className="hidden sm:inline-flex items-center gap-1.5 rounded-md bg-[#0F5132]/10 px-2.5 py-1 text-xs font-medium text-[#0F5132]">
               <ShieldCheck className="h-3.5 w-3.5" />
               1st-Name Bank Trust &middot; $0 Yield
             </span>
             {currentBusiness && (
               <Link
                 to="/app/dashboard"
-                className="rounded-full border border-[#D8D2C6] bg-[#FFFFFF] px-3 py-1 text-[11px] font-semibold text-[#18181B] hover:bg-[#EFECE6]"
+                className="rounded-lg border border-[#D8D2C6] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#18181B] hover:bg-[#EFECE6]"
               >
                 {currentBusiness.legalName.split(' ').slice(0, 2).join(' ')}
               </Link>
@@ -275,23 +275,23 @@ export const PartnerCheckoutPage: React.FC = () => {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-7 sm:px-6 space-y-6">
+      <main className="mx-auto max-w-6xl px-4 pt-6 pb-24 sm:px-6 space-y-6">
         {/* Prominent Co-Branded Hero Card (Zero Crypto Jargon, Zero Partner Commission Leak) */}
         <section className="rounded-2xl border border-[#0F5132]/20 bg-[#FFFFFF] p-6 shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-2 max-w-3xl">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#0F5132]/25 bg-[#0F5132]/10 px-3 py-1 text-xs font-semibold text-[#0F5132]">
-                  <ShieldCheck className="h-3.5 w-3.5" />
+                <span className="inline-flex items-center gap-1.5 rounded-md bg-[#0F5132]/10 px-2.5 py-1 text-xs font-medium text-[#0F5132]">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
                   Neutral Payment Infrastructure &middot; Partner-Attributed
                 </span>
-                <span className="rounded-full bg-[#EFECE6] px-2.5 py-1 font-mono text-[11px] font-semibold text-[#18181B]">
+                <span className="rounded-md bg-[#EFECE6] px-2 py-1 font-mono text-[11px] font-medium text-[#18181B]">
                   {partner.partnerId}
                 </span>
                 {matchingPreClearedReferral && (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-[#0F5132]/30 bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-semibold text-[#0F5132]">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    Pre-Cleared KYB Referral ({matchingPreClearedReferral.importerTagId})
+                  <span className="inline-flex items-center gap-1.5 rounded-md bg-[#ECFDF5] px-2.5 py-1 text-xs font-medium text-[#0F5132]">
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                    Pre-Cleared KYB ({matchingPreClearedReferral.importerTagId})
                   </span>
                 )}
               </div>
@@ -308,25 +308,25 @@ export const PartnerCheckoutPage: React.FC = () => {
             </div>
           </div>
 
-          {/* 4-Step Compliance Progress Strip */}
-          <div className="mt-5 grid grid-cols-2 gap-2 border-t border-[#EFECE6] pt-4 sm:grid-cols-4">
+          {/* 4-Step Compliance Progress Strip (concise labels — zero truncation on phone/tablet) */}
+          <div className="mt-4 grid grid-cols-2 gap-2 border-t border-[#EFECE6] pt-4 sm:grid-cols-4">
             {[
-              { num: 1, label: 'Co-Branded Quote Preview' },
-              { num: 2, label: 'Corporate Account / Sign-In' },
-              { num: 3, label: 'One-Time Fast-Track KYB' },
-              { num: 4, label: 'Order Lock & Bank Funding' },
+              { num: 1, label: 'Quote Preview' },
+              { num: 2, label: 'Account / Sign-In' },
+              { num: 3, label: 'Fast-Track KYB' },
+              { num: 4, label: 'Fund Order' },
             ].map((item) => {
               const done = stepIndex > item.num;
               const active = stepIndex === item.num;
               return (
                 <div
                   key={item.num}
-                  className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs ${
+                  className={`flex items-center gap-2 rounded-lg px-3 py-2 text-xs ${
                     active
-                      ? 'border-[#0F5132] bg-[#0F5132]/[0.06] font-semibold text-[#18181B]'
+                      ? 'bg-[#0F5132]/[0.08] font-semibold text-[#18181B]'
                       : done
-                        ? 'border-[#0F5132]/25 bg-[#F7F5F0] text-[#0F5132]'
-                        : 'border-[#EFECE6] bg-[#F7F5F0]/50 text-[#71717A]'
+                        ? 'bg-[#F7F5F0] font-medium text-[#0F5132]'
+                        : 'bg-[#F7F5F0]/60 text-[#64615B]'
                   }`}
                 >
                   <span
@@ -376,7 +376,7 @@ export const PartnerCheckoutPage: React.FC = () => {
                     Preview Exact KES Wire &amp; Supplier Payout
                   </h2>
                 </div>
-                <span className="rounded-full bg-[#EFECE6] px-2.5 py-1 text-[11px] font-semibold text-[#18181B]">
+                <span className="rounded-md bg-[#EFECE6] px-2 py-1 text-[11px] font-medium text-[#18181B]">
                   15-Min Institutional FX Lock
                 </span>
               </div>
@@ -459,7 +459,7 @@ export const PartnerCheckoutPage: React.FC = () => {
                     onChange={(e) =>
                       setRawPrincipal(sanitizeCurrencyInput(e.target.value, MAX_DEMO_TX_USD))
                     }
-                    className="w-full rounded-xl border border-[#D8D2C6] bg-[#F7F5F0] py-3 pl-9 pr-16 font-mono-num text-xl font-bold text-[#18181B] tabular-nums focus:border-[#0F5132] focus:bg-[#FFFFFF] focus:outline-none"
+                    className="w-full rounded-lg border border-[#D8D2C6] bg-[#F7F5F0] py-3 pl-9 pr-16 font-mono-num text-xl font-bold text-[#18181B] tabular-nums focus:border-[#0F5132] focus:bg-[#FFFFFF] focus:outline-none"
                   />
                   <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-[#64615B]">
                     USD
@@ -468,7 +468,7 @@ export const PartnerCheckoutPage: React.FC = () => {
               </div>
 
               {/* Live Settlement Summary Box */}
-              <div className="rounded-2xl border border-[#E5E1D8] bg-[#F7F5F0] p-4 space-y-2.5 text-xs">
+              <div className="rounded-lg bg-[#F7F5F0] p-4 space-y-3 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="text-[#52525B]">Locked FX Reference Rate</span>
                   <span className="font-mono-num font-semibold text-[#18181B] tabular-nums">
@@ -522,9 +522,7 @@ export const PartnerCheckoutPage: React.FC = () => {
               <div className="rounded-2xl border border-[#0F5132]/30 bg-[#FFFFFF] p-5 shadow-sm space-y-3.5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0F5132] text-white">
-                      <UserPlus className="h-4 w-4" />
-                    </div>
+                    <UserPlus className="h-4 w-4 text-[#0F5132] shrink-0" />
                     <div>
                       <p className="text-[10px] font-semibold uppercase tracking-wider text-[#0F5132]">
                         Path 1 &middot; First-Time Importer
@@ -557,7 +555,7 @@ export const PartnerCheckoutPage: React.FC = () => {
                     setFormError(null);
                     setStep('NEW_ACCOUNT');
                   }}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F5132] px-4 py-3 text-xs font-semibold text-white transition hover:bg-[#0B3D25]"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0F5132] px-4 py-3 text-xs font-semibold text-white transition hover:bg-[#0B3D25]"
                 >
                   Start Order &mdash; Create Corporate Account
                   <ArrowRight className="h-4 w-4" />
@@ -567,9 +565,7 @@ export const PartnerCheckoutPage: React.FC = () => {
               {/* Path 2: Returning KYB-Verified Importer (Skip KYB -> 2-Min Fast Path) */}
               <div className="rounded-2xl border border-[#E5E1D8] bg-[#FFFFFF] p-5 space-y-3.5">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EFECE6] text-[#18181B]">
-                    <UserCheck className="h-4 w-4" />
-                  </div>
+                  <UserCheck className="h-4 w-4 text-[#18181B] shrink-0" />
                   <div>
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-[#64615B]">
                       Path 2 &middot; Existing KYB-Verified Importer
@@ -598,7 +594,7 @@ export const PartnerCheckoutPage: React.FC = () => {
                         key={biz.id}
                         type="button"
                         onClick={() => handleReturningSignIn(biz.id)}
-                        className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#D8D2C6] bg-[#F7F5F0] px-3.5 py-2.5 text-left transition hover:border-[#0F5132] hover:bg-[#FFFFFF]"
+                        className="flex w-full items-center justify-between gap-3 rounded-lg border border-[#D8D2C6] bg-[#F7F5F0] px-3.5 py-2.5 text-left transition hover:border-[#0F5132] hover:bg-[#FFFFFF]"
                       >
                         <div className="min-w-0">
                           <p className="truncate text-xs font-bold text-[#18181B]">
@@ -664,7 +660,7 @@ export const PartnerCheckoutPage: React.FC = () => {
                     placeholder="e.g. Rift Valley Agro-Machinery Imports Ltd"
                     value={legalName}
                     onChange={(e) => setLegalName(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-[#D8D2C6] bg-[#F7F5F0] px-3.5 py-2.5 text-xs text-[#18181B] focus:border-[#0F5132] focus:bg-[#FFFFFF] focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-[#D8D2C6] bg-[#F7F5F0] px-3.5 py-2.5 text-xs text-[#18181B] focus:border-[#0F5132] focus:bg-[#FFFFFF] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -675,7 +671,7 @@ export const PartnerCheckoutPage: React.FC = () => {
                     placeholder="cfo@company.co.ke"
                     value={workEmail}
                     onChange={(e) => setWorkEmail(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-[#D8D2C6] bg-[#F7F5F0] px-3.5 py-2.5 text-xs text-[#18181B] focus:border-[#0F5132] focus:bg-[#FFFFFF] focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-[#D8D2C6] bg-[#F7F5F0] px-3.5 py-2.5 text-xs text-[#18181B] focus:border-[#0F5132] focus:bg-[#FFFFFF] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -688,7 +684,7 @@ export const PartnerCheckoutPage: React.FC = () => {
                     placeholder="e.g. David Kiprop (CFO)"
                     value={directorName}
                     onChange={(e) => setDirectorName(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-[#D8D2C6] bg-[#F7F5F0] px-3.5 py-2.5 text-xs text-[#18181B] focus:border-[#0F5132] focus:bg-[#FFFFFF] focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-[#D8D2C6] bg-[#F7F5F0] px-3.5 py-2.5 text-xs text-[#18181B] focus:border-[#0F5132] focus:bg-[#FFFFFF] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -699,7 +695,7 @@ export const PartnerCheckoutPage: React.FC = () => {
                     placeholder="e.g. P052019447M"
                     value={kraPin}
                     onChange={(e) => setKraPin(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-[#D8D2C6] bg-[#F7F5F0] px-3.5 py-2.5 font-mono text-xs text-[#18181B] focus:border-[#0F5132] focus:bg-[#FFFFFF] focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-[#D8D2C6] bg-[#F7F5F0] px-3.5 py-2.5 font-mono text-xs text-[#18181B] focus:border-[#0F5132] focus:bg-[#FFFFFF] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -712,7 +708,7 @@ export const PartnerCheckoutPage: React.FC = () => {
                     placeholder="e.g. CR12-PVT-2023-44910"
                     value={cr12Ref}
                     onChange={(e) => setCr12Ref(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-[#D8D2C6] bg-[#F7F5F0] px-3.5 py-2.5 font-mono text-xs text-[#18181B] focus:border-[#0F5132] focus:bg-[#FFFFFF] focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-[#D8D2C6] bg-[#F7F5F0] px-3.5 py-2.5 font-mono text-xs text-[#18181B] focus:border-[#0F5132] focus:bg-[#FFFFFF] focus:outline-none"
                   />
                 </div>
               </div>
@@ -734,14 +730,14 @@ export const PartnerCheckoutPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setStep('LANDING_QUOTE')}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#D8D2C6] bg-[#FFFFFF] px-4 py-2.5 text-xs font-semibold text-[#18181B] hover:bg-[#EFECE6]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8D2C6] bg-[#FFFFFF] px-4 py-2.5 text-xs font-semibold text-[#18181B] hover:bg-[#EFECE6]"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
                   Back to Quote Preview
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#0F5132] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0B3D25]"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#0F5132] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0B3D25]"
                 >
                   Create Corporate Account &amp; Continue to KYB
                   <ArrowRight className="h-4 w-4" />
@@ -832,7 +828,7 @@ export const PartnerCheckoutPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleCompleteKyb}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#0F5132] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0B3D25]"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#0F5132] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0B3D25]"
               >
                 <Sparkles className="h-4 w-4" />
                 Complete One-Time KYB Tier 2 Verification (Unlock Bank Trust)
