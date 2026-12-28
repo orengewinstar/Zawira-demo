@@ -586,7 +586,7 @@ export const ConsolidatorPage: React.FC = () => {
                 <p className="font-heading text-sm font-semibold text-[#18181B]">
                   Co-Branded Checkout Link
                 </p>
-                <p className="text-xs text-[#52525B] truncate">
+                <p className="text-xs text-[#52525B]">
                   Share via WhatsApp so importers verify your brand before funding.
                 </p>
               </div>

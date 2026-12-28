@@ -274,7 +274,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               <BrandLogo />
             </Link>
 
-            <div className="hidden md:flex items-center gap-3 text-xs font-sans tabular-nums text-[#52525B] whitespace-nowrap">
+            <div className="hidden lg:flex items-center gap-3 text-xs font-sans tabular-nums text-[#52525B] whitespace-nowrap">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#0F5132]" />
                 USD/KES{' '}
@@ -307,7 +307,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             {currentBusiness && (
               <Link
                 to="/app/fund-wallet"
-                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#18181B] text-white text-xs font-medium hover:bg-[#27272A] transition-colors whitespace-nowrap"
+                className="hidden sm:inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#18181B] text-white text-xs font-medium hover:bg-[#27272A] transition-colors whitespace-nowrap"
               >
                 + Add Funds
               </Link>
