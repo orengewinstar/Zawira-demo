@@ -162,7 +162,7 @@ export const SettlementSnapshotCard: React.FC = () => {
       <div className="flex items-center justify-between gap-3">
         <div className="inline-flex items-center gap-2">
           <span className="h-2 w-2 rounded-full bg-[#0F5132]" />
-          <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-[#57534E]">
+          <span className="text-xs font-medium uppercase tracking-[0.08em] text-[#57534E]">
             SETTLEMENT SNAPSHOT
           </span>
         </div>
@@ -181,7 +181,7 @@ export const SettlementSnapshotCard: React.FC = () => {
                 role="tab"
                 aria-selected={selected}
                 onClick={() => handleSelectTab(tab.id)}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-all ${
+                className={`px-2.5 py-1 rounded-full text-xs font-medium transition-all ${
                   selected
                     ? 'bg-white text-[#18181B] shadow-xs font-semibold'
                     : 'text-[#57534E] hover:text-[#18181B]'
@@ -195,7 +195,7 @@ export const SettlementSnapshotCard: React.FC = () => {
       </div>
 
       {/* B. Corridor Amount Header */}
-      <div className="rounded-xl bg-[#F7F5F0]/80 border border-[#E7E5DF] px-4 py-3.5 space-y-2">
+      <div className="rounded-lg bg-[#F7F5F0] px-4 py-3.5 space-y-2">
         <div className="flex items-center gap-1.5 text-[12px] text-[#57534E]">
           <span className="font-medium text-[#18181B]">{current.originLabel}</span>
           <ArrowRight className="h-3 w-3 text-[#57534E] shrink-0" />
@@ -212,7 +212,7 @@ export const SettlementSnapshotCard: React.FC = () => {
           </span>
         </div>
 
-        <div className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[#0F5132]">
+        <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0F5132]">
           <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
           <span className="font-sans tabular-nums">{current.statusLine}</span>
         </div>
@@ -240,11 +240,11 @@ export const SettlementSnapshotCard: React.FC = () => {
               <p className="text-[12.5px] font-semibold text-[#18181B] leading-snug">
                 {step.title}
               </p>
-              <p className="text-[11.5px] text-[#57534E] leading-snug mt-0.5">
+              <p className="text-xs text-[#57534E] leading-snug mt-0.5">
                 {step.detail}
               </p>
             </div>
-            <span className="font-sans tabular-nums text-[11.5px] font-medium text-[#57534E] shrink-0 pt-0.5">
+            <span className="font-sans tabular-nums text-xs font-medium text-[#57534E] shrink-0 pt-0.5">
               {step.time}
             </span>
           </div>
@@ -253,7 +253,7 @@ export const SettlementSnapshotCard: React.FC = () => {
 
       {/* D. Quiet Footer Strip */}
       <div className="border-t border-[#E7E5DF] pt-3 space-y-2">
-        <p className="text-[11.5px] text-[#57534E]">
+        <p className="text-xs text-[#57534E]">
           Corridors: China · HK · SG · MY · UAE · UG · TZ · RW
         </p>
 

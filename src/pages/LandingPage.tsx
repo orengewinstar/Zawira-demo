@@ -307,7 +307,7 @@ export const LandingPage: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-3 pt-0.5">
                   <Link
                     to={primaryPortalRoute}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#18181B] hover:bg-[#27272A] text-white font-medium text-[13.5px] transition-colors"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#18181B] hover:bg-[#27272A] text-white font-medium text-sm transition-colors"
                   >
                     <span>
                       {authSession ? primaryPortalLabel : 'Open Account'}
@@ -317,7 +317,7 @@ export const LandingPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={openSupplierLink}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/95 hover:bg-white text-[#18181B] border border-[#D6D3CB] font-medium text-[13.5px] transition-colors"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#FFFFFF] hover:bg-[#EFECE6] text-[#18181B] border border-[#D8D2C6] font-medium text-sm transition-colors"
                   >
                     <Globe className="h-4 w-4 text-[#0F5132]" />
                     View Supplier Trust Link
@@ -335,7 +335,7 @@ export const LandingPage: React.FC = () => {
                 </div>
 
                 {/* Regulatory Footnote */}
-                <p className="text-[11.5px] text-stone-500 leading-relaxed max-w-xl">
+                <p className="text-xs text-[#57534E] leading-relaxed max-w-[65ch]">
                   *Fiat collection and safeguarding are executed through licensed Tier-1 commercial
                   bank trust accounts and regulated Payment Service Providers (PSPs) in accordance
                   with local client-asset segregation mandates. Services and supported corridors
@@ -387,9 +387,7 @@ export const LandingPage: React.FC = () => {
         {/* 4. "One Platform, Five Institutional Primitives" */}
         <section id="solutions" className="max-w-7xl mx-auto px-6 py-14 space-y-8">
           <div className="max-w-2xl space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-widest text-[#0F5132]">
-              Institutional Architecture
-            </p>
+
             <h2 className="font-display text-3xl font-semibold tracking-[-0.025em] text-[#18181B]">
               One Platform, Five Institutional Primitives
             </h2>
@@ -423,7 +421,7 @@ export const LandingPage: React.FC = () => {
 
             <div className="lg:col-span-8 zawira-card bg-white/95 backdrop-blur-xs p-8 space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="text-[11px] font-medium px-3 py-1 rounded-full bg-[#ECFDF5] text-[#0F5132] border border-[#A7F3D0]">
+                <span className="text-xs font-medium px-2.5 py-1 rounded-md bg-[#ECFDF5] text-[#0F5132] border border-[#A7F3D0]">
                   {current.badge}
                 </span>
                 <span className="text-xs font-sans tabular-nums text-[#57534E]">
@@ -436,7 +434,7 @@ export const LandingPage: React.FC = () => {
                 <h3 className="font-display text-xl font-semibold text-[#18181B]">
                   {current.headline}
                 </h3>
-                <p className="text-sm text-[#44403C] leading-relaxed">{current.summary}</p>
+                <p className="text-sm text-[#44403C] leading-relaxed max-w-[65ch]">{current.summary}</p>
               </div>
 
               <ul className="space-y-2.5">
@@ -459,9 +457,7 @@ export const LandingPage: React.FC = () => {
           <div className="max-w-7xl mx-auto px-6 space-y-8">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div className="space-y-1.5">
-                <p className="text-xs font-semibold uppercase tracking-widest text-[#0F5132]">
-                  Corridor Coverage
-                </p>
+
                 <h2 className="font-display text-3xl font-semibold tracking-[-0.025em] text-[#18181B]">
                   Afro-Asian &amp; Regional Trade Rails Built for Commercial Invoices
                 </h2>
@@ -481,7 +477,7 @@ export const LandingPage: React.FC = () => {
               {CORRIDORS.map((c) => (
                 <div
                   key={c.name}
-                  className={`zawira-card bg-white/95 p-6 space-y-3 ${!c.active ? 'opacity-75' : ''}`}
+                  className={`zawira-card p-6 space-y-3 ${c.active ? 'bg-[#FFFFFF]' : 'bg-[#FAF9F6]'}`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span
@@ -516,9 +512,7 @@ export const LandingPage: React.FC = () => {
         {/* 6. Safeguarding & Portal-Gated Quoting CTA */}
         <section id="compliance" className="max-w-7xl mx-auto px-6 py-16 space-y-12">
           <div className="max-w-2xl space-y-1.5">
-            <p className="text-xs font-semibold uppercase tracking-widest text-[#0F5132]">
-              Safeguarding &amp; Audit Architecture
-            </p>
+
             <h2 className="font-display text-3xl font-semibold tracking-[-0.025em] text-[#18181B]">
               Bank-Grade Ring-Fencing. Built for Regulators.
             </h2>
@@ -533,7 +527,7 @@ export const LandingPage: React.FC = () => {
                     <Icon className="h-4 w-4" />
                   </div>
                   <h3 className="font-display text-sm font-semibold text-[#18181B]">{s.title}</h3>
-                  <p className="text-xs text-[#44403C] leading-relaxed">{s.body}</p>
+                  <p className="text-xs text-[#44403C] leading-relaxed max-w-[65ch]">{s.body}</p>
                 </div>
               );
             })}
@@ -542,13 +536,11 @@ export const LandingPage: React.FC = () => {
           {/* Authenticated Quoting & Onboarding Callout */}
           <div className="zawira-card bg-white/95 p-7 lg:p-8 flex flex-wrap items-center justify-between gap-6">
             <div className="space-y-1.5 max-w-2xl">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#0F5132]">
-                Verified Corporate Quoting Desk
-              </p>
+
               <h3 className="font-display text-xl font-semibold text-[#18181B]">
                 Live Dual-Mode Quoting &amp; 15-Minute Rate Locks Inside the Corporate Portal
               </h3>
-              <p className="text-xs text-[#44403C] leading-relaxed">
+              <p className="text-xs text-[#44403C] leading-relaxed max-w-[65ch]">
                 Sign in with your verified corporate account to lock live Multi-OTC FX quotes across
                 Asia, the UAE, and the EAC, toggle Protected Escrow vs. Direct Repeat, and preview
                 itemized KRA eTIMS / IDF 2026 tax invoices in KES.
@@ -556,7 +548,7 @@ export const LandingPage: React.FC = () => {
             </div>
             <Link
               to={authSession?.kind === 'BUSINESS' ? '/app/orders/new' : '/login?redirect=%2Fapp%2Forders%2Fnew'}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#18181B] hover:bg-[#27272A] text-white font-medium text-xs transition-colors shrink-0"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#18181B] hover:bg-[#27272A] text-white font-medium text-xs transition-colors shrink-0"
             >
               <span>Sign In to Lock a Quote</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -568,13 +560,11 @@ export const LandingPage: React.FC = () => {
         <section className="border-t border-[#E5E1D8] bg-[#EFECE6]/82 backdrop-blur-[2px] py-14">
           <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
             <div className="space-y-1.5">
-              <p className="text-xs font-semibold uppercase tracking-widest text-[#0F5132]">
-                Ready to Transact
-              </p>
+
               <h2 className="font-display text-2xl font-semibold text-[#18181B]">
                 Open a 1st-Name Corporate Trade Account in Minutes
               </h2>
-              <p className="text-xs text-[#44403C]">
+              <p className="text-xs text-[#44403C] max-w-[65ch]">
                 Test live multi-business transfers, 1:1 corporate funding, consolidator verification,
                 and localized supplier trust links.
               </p>
@@ -583,14 +573,14 @@ export const LandingPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCallModalOpen(true)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white hover:bg-[#F7F5F0] text-[#18181B] border border-[#D6D3CB] font-medium text-sm transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#FFFFFF] hover:bg-[#EFECE6] text-[#18181B] border border-[#D8D2C6] font-medium text-sm transition-colors"
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-[#0F5132]" />
                 Request a Call
               </button>
               <Link
                 to="/signup"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#18181B] hover:bg-[#27272A] text-white font-medium text-sm transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#18181B] hover:bg-[#27272A] text-white font-medium text-sm transition-colors"
               >
                 Open Corporate Account
                 <ArrowRight className="h-4 w-4" />
@@ -606,7 +596,7 @@ export const LandingPage: React.FC = () => {
               <strong className="text-[#18181B]">Zawira Payments Ltd</strong> (Nairobi, Kenya · CBK
               VASP Act No. 20 of 2025 Applicant)
             </span>
-            <span className="font-sans text-[11px]">
+            <span className="font-sans text-xs">
               Arc Testnet Interactive Demo · Strictly B2B Trade Infrastructure
             </span>
           </div>

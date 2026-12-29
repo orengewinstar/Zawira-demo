@@ -96,52 +96,14 @@ export const CorridorParallaxBackdrop: React.FC = () => {
           />
         </g>
 
-        {/* Corridor Micro-Nodes */}
+        {/* Corridor Micro-Nodes (pure geometric markers — zero text occlusion behind foreground copy) */}
         <g transform={`translate(0, ${nodeDriftY * 0.4})`}>
-          {/* NBO / MBA */}
           <circle cx="270" cy="650" r="15" fill="#0F5132" fillOpacity="0.09" />
-          <circle cx="270" cy="650" r="4.5" fill="#0F5132" fillOpacity="0.6" />
-          <text
-            x="288"
-            y="654"
-            fill="#18181B"
-            fillOpacity="0.46"
-            fontSize="10.5"
-            fontFamily="JetBrains Mono, monospace"
-            letterSpacing="0.08em"
-          >
-            NBO / MBA
-          </text>
-
-          {/* DXB */}
+          <circle cx="270" cy="650" r="4.5" fill="#0F5132" fillOpacity="0.55" />
           <circle cx="770" cy="355" r="14" fill="#0F5132" fillOpacity="0.09" />
-          <circle cx="770" cy="355" r="4.5" fill="#0F5132" fillOpacity="0.6" />
-          <text
-            x="786"
-            y="359"
-            fill="#18181B"
-            fillOpacity="0.46"
-            fontSize="10.5"
-            fontFamily="JetBrains Mono, monospace"
-            letterSpacing="0.08em"
-          >
-            DXB · VARA
-          </text>
-
-          {/* CAN / SZX */}
+          <circle cx="770" cy="355" r="4.5" fill="#0F5132" fillOpacity="0.55" />
           <circle cx="1275" cy="305" r="15" fill="#0F5132" fillOpacity="0.09" />
-          <circle cx="1275" cy="305" r="4.5" fill="#0F5132" fillOpacity="0.6" />
-          <text
-            x="1186"
-            y="289"
-            fill="#18181B"
-            fillOpacity="0.46"
-            fontSize="10.5"
-            fontFamily="JetBrains Mono, monospace"
-            letterSpacing="0.08em"
-          >
-            CAN / SZX
-          </text>
+          <circle cx="1275" cy="305" r="4.5" fill="#0F5132" fillOpacity="0.55" />
         </g>
       </svg>
     </div>
