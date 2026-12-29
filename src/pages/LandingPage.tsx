@@ -335,7 +335,7 @@ export const LandingPage: React.FC = () => {
                 </div>
 
                 {/* Regulatory Footnote */}
-                <p className="text-xs text-[#57534E] leading-relaxed max-w-[65ch]">
+                <p className="text-xs text-[#57534E] leading-relaxed max-w-md">
                   *Fiat collection and safeguarding are executed through licensed Tier-1 commercial
                   bank trust accounts and regulated Payment Service Providers (PSPs) in accordance
                   with local client-asset segregation mandates. Services and supported corridors
@@ -434,7 +434,7 @@ export const LandingPage: React.FC = () => {
                 <h3 className="font-display text-xl font-semibold text-[#18181B]">
                   {current.headline}
                 </h3>
-                <p className="text-sm text-[#44403C] leading-relaxed max-w-[65ch]">{current.summary}</p>
+                <p className="text-sm text-[#44403C] leading-relaxed max-w-xl">{current.summary}</p>
               </div>
 
               <ul className="space-y-2.5">
@@ -527,7 +527,7 @@ export const LandingPage: React.FC = () => {
                     <Icon className="h-4 w-4" />
                   </div>
                   <h3 className="font-display text-sm font-semibold text-[#18181B]">{s.title}</h3>
-                  <p className="text-xs text-[#44403C] leading-relaxed max-w-[65ch]">{s.body}</p>
+                  <p className="text-xs text-[#44403C] leading-relaxed max-w-md">{s.body}</p>
                 </div>
               );
             })}
@@ -540,7 +540,7 @@ export const LandingPage: React.FC = () => {
               <h3 className="font-display text-xl font-semibold text-[#18181B]">
                 Live Dual-Mode Quoting &amp; 15-Minute Rate Locks Inside the Corporate Portal
               </h3>
-              <p className="text-xs text-[#44403C] leading-relaxed max-w-[65ch]">
+              <p className="text-xs text-[#44403C] leading-relaxed max-w-md">
                 Sign in with your verified corporate account to lock live Multi-OTC FX quotes across
                 Asia, the UAE, and the EAC, toggle Protected Escrow vs. Direct Repeat, and preview
                 itemized KRA eTIMS / IDF 2026 tax invoices in KES.
@@ -564,7 +564,7 @@ export const LandingPage: React.FC = () => {
               <h2 className="font-display text-2xl font-semibold text-[#18181B]">
                 Open a 1st-Name Corporate Trade Account in Minutes
               </h2>
-              <p className="text-xs text-[#44403C] max-w-[65ch]">
+              <p className="text-xs text-[#44403C] max-w-md">
                 Test live multi-business transfers, 1:1 corporate funding, consolidator verification,
                 and localized supplier trust links.
               </p>
